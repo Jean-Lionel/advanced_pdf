@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink, useRouter } from 'vue-router'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import { toApiError } from '@/api/http'
+import { useAuthStore } from '@/stores/auth'
+
+const { t, locale } = useI18n()
+const auth = useAuthStore()
+const router = useRouter()
+
+const form = reactive({ name: '', email: '', password: '', password_confirmation: '' })
+const errors = ref<Record<string, string[]>>({})
+const message = ref('')
+const loading = ref(false)
+
+async function submit() {
+  loading.value = true
+  errors.value = {}
+  message.value = ''
+  try {
+    await auth.register({ ...form, locale: locale.value })
+    await router.push('/')
+  } catch (error) {
+    const apiError = toApiError(error, t('common.genericError'))
+    errors.value = apiError.errors
+    if (!Object.keys(apiError.errors).length) message.value = apiError.message
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <div>
+    <h1 class="page-title">{{ t('auth.registerTitle') }}</h1>
+    <p class="mt-1.5 text-ink-muted">{{ t('auth.registerSubtitle') }}</p>
+
+    <form class="mt-8 space-y-4" novalidate @submit.prevent="submit">
+      <p v-if="message" class="rounded-md bg-danger-50 px-3 py-2.5 text-[13px] text-red-700" role="alert">{{ message }}</p>
+      <AppInput v-model="form.name" :label="t('auth.name')" autocomplete="name" required autofocus :error="errors.name" />
+      <AppInput v-model="form.email" :label="t('auth.email')" type="email" autocomplete="email" required :error="errors.email" />
+      <AppInput v-model="form.password" :label="t('auth.password')" type="password" autocomplete="new-password" required :hint="t('auth.passwordHint')" :error="errors.password" />
+      <AppInput v-model="form.password_confirmation" :label="t('auth.passwordConfirm')" type="password" autocomplete="new-password" required />
+      <AppButton type="submit" size="lg" block :loading="loading">{{ t('auth.submitRegister') }}</AppButton>
+    </form>
+
+    <p class="mt-6 text-center text-[13px] text-ink-muted">
+      {{ t('auth.hasAccount') }}
+      <RouterLink to="/login" class="font-medium text-primary-600 hover:text-primary-700">{{ t('auth.signIn') }}</RouterLink>
+    </p>
+  </div>
+</template>

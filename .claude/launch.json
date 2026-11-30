@@ -1,0 +1,22 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "composer",
+      "runtimeArgs": ["--working-dir=backend", "serve"],
+      "port": 8000
+    },
+    {
+      "name": "queue",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["backend/artisan", "queue:listen", "--tries=2", "--timeout=180"]
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
+      "port": 5173
+    }
+  ]
+}

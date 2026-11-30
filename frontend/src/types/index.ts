@@ -1,0 +1,134 @@
+export type Locale = 'fr' | 'en'
+
+export type PlanTier = 'free' | 'premium' | 'enterprise'
+
+export interface User {
+  id: number
+  name: string
+  email: string
+  role: 'user' | 'admin'
+  locale: Locale
+  email_verified_at: string | null
+  profile: {
+    company: string | null
+    job_title: string | null
+    phone: string | null
+    timezone: string
+  }
+  plan: {
+    tier: PlanTier
+    storage_quota_bytes: number
+    max_file_size_bytes: number
+    storage_used_bytes: number
+  }
+  created_at: string
+}
+
+export type DocumentKind = 'pdf' | 'image' | 'word' | 'excel' | 'powerpoint' | 'other'
+
+export type ProcessingStatus = 'pending' | 'uploaded' | 'processing' | 'completed' | 'failed' | 'cancelled'
+
+export interface Tag {
+  id: number
+  name: string
+  color: string
+  documents_count?: number
+}
+
+export interface DocumentItem {
+  id: string
+  name: string
+  original_filename: string
+  extension: string
+  kind: DocumentKind
+  mime_type: string
+  size_bytes: number
+  page_count: number | null
+  status: ProcessingStatus
+  folder_id: string | null
+  is_favorite: boolean
+  tags: Tag[]
+  pdf: {
+    encrypted: boolean
+    version: string | null
+    page_size: string | null
+    title: string | null
+    author: string | null
+  }
+  thumbnail_url: string | null
+  file_url: string
+  download_url: string
+  created_at: string
+  updated_at: string
+  last_opened_at: string | null
+  deleted_at: string | null
+}
+
+export interface Folder {
+  id: string
+  name: string
+  parent_id: string | null
+  documents_count?: number
+  created_at: string
+}
+
+export type ToolCategory = 'edit-sign' | 'organize' | 'convert' | 'optimize' | 'security' | 'other'
+
+export type ToolStatus = 'available' | 'coming_soon' | 'unavailable' | 'disabled'
+
+export interface Tool {
+  slug: string
+  category: ToolCategory
+  phase: number
+  engines: string[]
+  status: ToolStatus
+}
+
+export interface ActivityEntry {
+  id: number
+  action: string
+  subject_type: string | null
+  subject_id: string | null
+  properties: Record<string, unknown>
+  created_at: string
+}
+
+export interface DashboardData {
+  stats: {
+    documents_total: number
+    pages_total: number
+    documents_processed: number
+    uploads_last_7_days: number
+    storage_used_bytes: number
+    storage_quota_bytes: number
+    by_kind: Partial<Record<DocumentKind, number>>
+  }
+  recent_documents: DocumentItem[]
+  recent_activity: ActivityEntry[]
+}
+
+export interface Paginated<T> {
+  data: T[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+  }
+}
+
+export interface DocumentFilters {
+  q?: string
+  kind?: DocumentKind | ''
+  folder?: string | null
+  tag?: number | null
+  favorites?: boolean
+  trashed?: boolean
+  recent?: boolean
+  from?: string
+  to?: string
+  sort?: 'name' | 'size_bytes' | 'created_at' | 'updated_at' | 'last_opened_at'
+  direction?: 'asc' | 'desc'
+  page?: number
+  per_page?: number
+}

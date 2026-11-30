@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Pdf\Engines;
+
+use App\Pdf\Exceptions\EngineException;
+
+/**
+ * Poppler utilities: inspection (pdfinfo) and page rendering (pdftoppm).
+ */
+class PopplerEngine extends BinaryEngine
+{
+    public function name(): string
+    {
+        return 'poppler';
+    }
+
+    protected function binaryKey(): string
+    {
+        return 'pdfinfo';
+    }
+
+    protected function versionArguments(): array
+    {
+        return ['-v'];
+    }
+
+    public function isAvailable(): bool
+    {
+        return parent::isAvailable() && $this->pdftoppmAvailable();
+    }
+
+    /**
+     * Inspect a PDF.
+     *
+     * @return array{pages: ?int, encrypted: bool, pdf_version: ?string, page_size: ?string, title: ?string, author: ?string, producer: ?string}
+     *
+     * @throws EngineException when the file cannot be parsed (other than being password protected)
+     */
+    public function info(string $path): array
+    {
+        try {
+            $output = $this->run([$path], timeout: 30)->output();
+        } catch (EngineException $e) {
+            if (str_contains(strtolower($e->getMessage()), 'incorrect password')) {
+                return $this->emptyInfo(encrypted: true);
+            }
+
+            throw $e;
+        }
+
+        $fields = [];
+        foreach (preg_split('/\R/', $output) as $line) {
+            if (preg_match('/^([^:]+):\s*(.*)$/', $line, $m)) {
+                $fields[strtolower(trim($m[1]))] = trim($m[2]);
+            }
+        }
+
+        $blankToNull = fn (?string $v) => ($v === null || $v === '') ? null : mb_substr($v, 0, 255);
+
+        return [
+            'pages' => isset($fields['pages']) ? (int) $fields['pages'] : null,
+            'encrypted' => str_starts_with($fields['encrypted'] ?? 'no', 'yes'),
+            'pdf_version' => $blankToNull($fields['pdf version'] ?? null),
+            'page_size' => $blankToNull($fields['page size'] ?? null),
+            'title' => $blankToNull($fields['title'] ?? null),
+            'author' => $blankToNull($fields['author'] ?? null),
+            'producer' => $blankToNull($fields['producer'] ?? null),
+        ];
+    }
+
+    /**
+     * Render one page to a PNG file.
+     *
+     * @param  string  $outputPath  Target file, must end in ".png".
+     */
+    public function renderPage(string $path, string $outputPath, int $page = 1, int $width = 360): void
+    {
+        $prefix = preg_replace('/\.png$/', '', $outputPath);
+
+        $this->run([
+            '-f', (string) $page, '-l', (string) $page,
+            '-png', '-singlefile',
+            '-scale-to-x', (string) $width, '-scale-to-y', '-1',
+            $path, $prefix,
+        ], timeout: 60, binary: $this->pdftoppmBinary());
+    }
+
+    private function pdftoppmBinary(): string
+    {
+        return (string) config('pdf.binaries.pdftoppm');
+    }
+
+    private function pdftoppmAvailable(): bool
+    {
+        $binary = $this->pdftoppmBinary();
+
+        return str_contains($binary, DIRECTORY_SEPARATOR)
+            ? is_executable($binary)
+            : (new \Symfony\Component\Process\ExecutableFinder)->find($binary) !== null;
+    }
+
+    private function emptyInfo(bool $encrypted): array
+    {
+        return [
+            'pages' => null, 'encrypted' => $encrypted, 'pdf_version' => null,
+            'page_size' => null, 'title' => null, 'author' => null, 'producer' => null,
+        ];
+    }
+}

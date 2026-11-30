@@ -1,0 +1,73 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DocumentController;
+use App\Http\Controllers\Api\FolderController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\TagController;
+use App\Http\Controllers\Api\ToolController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Authentication (SPA session cookies via Sanctum). Fetch /sanctum/csrf-cookie first.
+*/
+Route::prefix('auth')->group(function () {
+    Route::middleware('throttle:auth')->group(function () {
+        Route::post('register', [AuthController::class, 'register']);
+        Route::post('login', [AuthController::class, 'login']);
+        Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
+        Route::post('reset-password', [AuthController::class, 'resetPassword']);
+    });
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::get('user', [AuthController::class, 'user']);
+    });
+});
+
+/*
+| Signed, short-lived download links (no session needed).
+*/
+Route::get('documents/{document}/signed-download', [DocumentController::class, 'signedDownload'])
+    ->middleware(['signed:relative', 'throttle:60,1'])
+    ->name('documents.signed-download');
+
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+    Route::get('dashboard', DashboardController::class);
+
+    Route::patch('profile', [ProfileController::class, 'update']);
+    Route::put('profile/password', [ProfileController::class, 'updatePassword']);
+
+    Route::get('tools', [ToolController::class, 'index']);
+    Route::post('tools/{slug}/favorite', [ToolController::class, 'toggleFavorite']);
+
+    // Documents
+    Route::get('documents', [DocumentController::class, 'index']);
+    Route::post('documents/upload', [DocumentController::class, 'store'])->middleware('throttle:uploads');
+    Route::delete('documents/trash', [DocumentController::class, 'emptyTrash']);
+
+    // These also resolve documents that are in the trash.
+    Route::get('documents/{document}', [DocumentController::class, 'show'])->withTrashed();
+    Route::post('documents/{document}/restore', [DocumentController::class, 'restore'])->withTrashed();
+    Route::delete('documents/{document}/force', [DocumentController::class, 'forceDestroy'])->withTrashed();
+    Route::get('documents/{document}/thumbnail', [DocumentController::class, 'thumbnail'])->withTrashed()->name('documents.thumbnail');
+
+    Route::patch('documents/{document}', [DocumentController::class, 'update']);
+    Route::delete('documents/{document}', [DocumentController::class, 'destroy']);
+    Route::get('documents/{document}/file', [DocumentController::class, 'file'])->name('documents.file');
+    Route::get('documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
+    Route::post('documents/{document}/link', [DocumentController::class, 'temporaryLink']);
+    Route::post('documents/{document}/opened', [DocumentController::class, 'markOpened']);
+    Route::post('documents/{document}/favorite', [DocumentController::class, 'toggleFavorite']);
+    Route::put('documents/{document}/tags', [DocumentController::class, 'syncTags']);
+
+    // Folders & tags
+    Route::get('folders', [FolderController::class, 'index']);
+    Route::post('folders', [FolderController::class, 'store']);
+    Route::patch('folders/{folder}', [FolderController::class, 'update']);
+    Route::delete('folders/{folder}', [FolderController::class, 'destroy']);
+
+    Route::get('tags', [TagController::class, 'index']);
+    Route::delete('tags/{tag}', [TagController::class, 'destroy']);
+});

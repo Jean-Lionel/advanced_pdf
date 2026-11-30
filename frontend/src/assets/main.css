@@ -1,0 +1,97 @@
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+/* Advanced PDF design tokens — see docs/DESIGN_SYSTEM.md */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-navy-950: #070d1f;
+  --color-navy-900: #0b1430;
+  --color-navy-800: #121d40;
+  --color-navy-700: #1c2a55;
+  --color-navy-600: #2a3a6b;
+  --color-navy-300: #94a0c4;
+  --color-navy-200: #c3cbe3;
+
+  --color-primary-50: #eef3ff;
+  --color-primary-100: #dce6ff;
+  --color-primary-200: #b9ccff;
+  --color-primary-400: #5b85ff;
+  --color-primary-500: #3b6cff;
+  --color-primary-600: #2453f0;
+  --color-primary-700: #1c41c4;
+
+  --color-accent-50: #f4f0ff;
+  --color-accent-100: #e9e2ff;
+  --color-accent-500: #7c5cff;
+  --color-accent-600: #6a44f5;
+
+  --color-canvas: #f5f7fb;
+  --color-surface: #ffffff;
+  --color-line: #e4e8f0;
+  --color-line-strong: #d3d9e5;
+  --color-ink: #0f172a;
+  --color-ink-muted: #5b6478;
+  --color-ink-subtle: #8a93a6;
+
+  --color-success: #12b76a;
+  --color-success-50: #ecfdf3;
+  --color-warning: #f79009;
+  --color-warning-50: #fffaeb;
+  --color-danger: #e5484d;
+  --color-danger-50: #fef1f1;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-pop: 0 10px 30px -8px rgb(15 23 42 / 0.18), 0 2px 6px rgb(15 23 42 / 0.06);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans text-sm antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary-500;
+  }
+  button:not(:disabled), [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-surface border border-line rounded-lg shadow-card;
+  }
+  .field {
+    @apply block w-full h-10 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink
+      placeholder:text-ink-subtle transition
+      focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-500/15
+      disabled:bg-canvas disabled:text-ink-subtle;
+  }
+  .page-title {
+    @apply text-2xl font-semibold tracking-tight text-ink;
+  }
+  .section-title {
+    @apply text-base font-semibold text-ink;
+  }
+}

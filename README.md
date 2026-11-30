@@ -1,0 +1,104 @@
+# Advanced PDF
+
+> *Everything you need to work with PDFs.*
+
+Plateforme professionnelle de gestion et de traitement de documents PDF : SPA **Vue 3 + TypeScript**,
+API **Laravel 12**, **MySQL 8**, moteurs de traitement spécialisés (Poppler, qpdf, Ghostscript, LibreOffice, OCRmyPDF).
+
+| Document | Contenu |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Analyse, architecture, structure des dossiers, schéma de base de données, moteurs, limites, feuille de route, MVP |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Couleurs, typographie, composants, responsive |
+| [docs/API.md](docs/API.md) | Points d'accès REST |
+
+## État : Phase 1 — Fondations ✅
+
+- Authentification complète : inscription, connexion, déconnexion, mot de passe oublié et réinitialisation, profil, changement de mot de passe.
+- Tableau de bord : statistiques réelles, import par glisser-déposer, documents récents, activité.
+- Espace documents : upload multiple avec progression, dossiers imbriqués, étiquettes, favoris, recherche et filtres (type, étiquette, dates), tri, grille ou liste, corbeille avec restauration et suppression définitive, liens de téléchargement temporaires signés.
+- Analyse automatique en file d'attente : nombre de pages, métadonnées et vignette (Poppler).
+- Visionneuse PDF.js : miniatures, zoom, page entière ou largeur, plein écran, raccourcis clavier, ouverture des PDF protégés avec leur mot de passe (côté navigateur uniquement).
+- Catalogue des 46 outils, avec leur statut réel fourni par le serveur. Les outils pas encore implémentés sont affichés « Bientôt » et ne sont pas cliquables : aucun faux bouton.
+- Interface en français et en anglais, responsive (tiroir de navigation sur mobile).
+- Sécurité : stockage privé, contrôle du contenu réel des fichiers, quotas par plan, accès réservé au propriétaire (un document d'un autre utilisateur renvoie une 404), limitation de débit, journal d'audit.
+
+**Prochaine étape : Phase 2**, avec les outils Fusionner, Séparer, Organiser, Pivoter, Supprimer et Extraire des pages, et Compresser. Elle nécessite `qpdf` (voir plus bas).
+
+## Prérequis
+
+- PHP 8.3+ avec les extensions `pdo_mysql`, `gd`, `fileinfo`, `zip`, `intl`, Composer 2
+- Node.js 20+ et npm
+- MySQL 8 : votre serveur, ou le conteneur Docker fourni
+- Poppler (`pdfinfo`, `pdftoppm`) : **requis** pour les vignettes et le nombre de pages
+- Optionnel dès maintenant, requis dans les phases suivantes : `qpdf`, `ghostscript`, `libreoffice`, `ocrmypdf` + `tesseract-ocr-fra`
+
+```bash
+sudo apt install poppler-utils qpdf ghostscript
+```
+
+## Installation
+
+```bash
+# 1. Base de données (MySQL 8 sur le port 3307, + base de test)
+docker compose up -d
+
+# 2. API
+cd backend
+cp .env.example .env
+composer install
+php artisan key:generate
+php artisan migrate --seed
+
+# 3. Interface
+cd ../frontend
+npm install
+```
+
+Si vous utilisez votre propre serveur MySQL, adaptez `DB_*` dans `backend/.env`, puis créez aussi la base
+`advanced_pdf_test` pour les tests (ou modifiez `phpunit.xml`).
+
+## Lancer en développement
+
+```bash
+cd backend && composer dev
+```
+
+Cette commande démarre l'API (http://127.0.0.1:8000), le worker de la file d'attente et Vite (http://localhost:5173).
+Ouvrez **http://localhost:5173**. Vite relaie `/api` et `/sanctum` vers Laravel, ce qui place l'application et
+l'API sur la même origine et permet l'authentification par cookie de session.
+
+Le seeder crée deux comptes de démonstration ; leurs identifiants figurent dans
+[`backend/database/seeders/DatabaseSeeder.php`](backend/database/seeders/DatabaseSeeder.php).
+
+`composer serve` lance PHP avec `upload_max_filesize=110M` (la valeur par défaut de PHP est de 2 Mo).
+La taille maximale réellement acceptée est fixée par `PDF_UPLOAD_MAX_MB` et par le plan de l'utilisateur.
+
+## Commandes utiles
+
+| Commande | Rôle |
+|---|---|
+| `php artisan pdf:doctor` | Liste les moteurs installés et le nombre d'outils qu'ils débloquent |
+| `php artisan test` | Tests de l'API (MySQL, base `advanced_pdf_test`) |
+| `npm run test` (frontend) | Tests unitaires de l'interface |
+| `npm run build` (frontend) | Vérification des types et build de production |
+| `php artisan documents:purge-trash` | Purge la corbeille (planifiée chaque jour, voir `routes/console.php`) |
+| `php artisan schedule:work` | Exécute les tâches planifiées en développement |
+
+## Configuration (`backend/.env`)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `FRONTEND_URL` | `http://localhost:5173` | URL de la SPA (liens des e-mails de réinitialisation) |
+| `SANCTUM_STATEFUL_DOMAINS` | `localhost:5173,…` | Origines autorisées à utiliser la session |
+| `PDF_UPLOAD_MAX_MB` | `100` | Taille maximale d'un fichier, tous plans confondus |
+| `PDF_QUOTA_{FREE,PREMIUM,ENTERPRISE}_MB` | 1 Go / 20 Go / 200 Go | Quotas de stockage |
+| `PDF_TRASH_RETENTION_DAYS` | `30` | Durée de conservation dans la corbeille |
+| `PDF_BIN_*` | noms sur le `PATH` | Chemins des moteurs |
+| `PDF_DISABLED_TOOLS` | vide | Outils désactivés, séparés par des virgules |
+| `QUEUE_CONNECTION` | `database` | Mettez `redis` en production si Redis est disponible |
+
+## Production (notes)
+
+- Servez la SPA buildée (`frontend/dist`) et l'API sur le même domaine, par exemple avec Nginx (`/api` et `/sanctum` vers PHP-FPM).
+- Ajustez `upload_max_filesize`, `post_max_size` (PHP) et `client_max_body_size` (Nginx).
+- Mettez `APP_DEBUG=false` et `SESSION_SECURE_COOKIE=true`, et lancez un worker de file d'attente supervisé (Supervisor ou systemd) ainsi que le cron `schedule:run`.
