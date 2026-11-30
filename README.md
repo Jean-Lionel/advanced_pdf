@@ -37,6 +37,26 @@ Sept outils fonctionnent de bout en bout sur de vrais fichiers, en file d'attent
 Chaque résultat devient un document dans le dossier de l'original et peut être enchaîné avec un autre outil (« Continuer avec »).
 La page **Historique** liste tous les traitements (téléchargement, ZIP, relance, annulation).
 
+## État : Phase 3 — Éditeur PDF ✅
+
+Éditeur à `/edit/{document}` (bouton **Modifier** dans la visionneuse et le menu des documents, ou les outils
+*Éditer un PDF*, *Annoter*, *Ajouter du texte*, *Ajouter des images*) :
+
+- **Ajouts** : texte (polices Helvetica, Times, Courier ; gras, italique, souligné, alignement), notes, images (PNG/JPG/WEBP),
+  surlignage, soulignement, texte barré, masque blanc, rectangles, ellipses, lignes, flèches, dessin à main levée.
+- **Modifier le texte existant** : le texte cliqué est masqué puis réécrit à la même place (la police peut légèrement différer).
+- Déplacer, redimensionner, pivoter ; panneau de propriétés (couleur, remplissage, épaisseur, opacité, position, rotation) ;
+  annuler/rétablir, copier/coller, dupliquer, premier/arrière-plan, raccourcis clavier (V, T, H, R…, Ctrl+Z/Y/C/V/D/S, flèches).
+- **Brouillon enregistré automatiquement** sur le serveur, proposé à la réouverture.
+- **Enregistrer** met à jour le document et conserve la version précédente (restaurable via l'API des versions) ;
+  **Enregistrer une copie** crée un nouveau document.
+
+Fonctionnement : le navigateur exporte les ajouts en PDF vectoriel (pdf-lib, texte sélectionnable), le serveur l'appose sur
+l'original avec `qpdf --overlay` : texte, liens, formulaires et signets d'origine sont conservés.
+Limites assumées : les ajouts sont intégrés au contenu des pages (pas d'annotations PDF éditables ailleurs), les polices
+standard ne couvrent que les alphabets d'Europe occidentale, et le **masque blanc ne supprime pas** le contenu caché
+(la rédaction réelle arrive en phase 6).
+
 ## État : Phase 5 — Conversion & OCR ✅
 
 - PDF vers Word (DOCX), Excel (XLSX), PowerPoint (PPTX), images JPG/PNG ou texte brut.

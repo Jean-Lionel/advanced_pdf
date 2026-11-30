@@ -133,6 +133,19 @@ l’utilisateur. La résolution des exports image est réglable avec `dpi` (72�
 
 Limites : 30 lancements par minute, et la limite quotidienne du plan (50 par jour pour le plan gratuit, réponse `429`).
 
+## Éditeur (Phase 3)
+
+| Méthode | Chemin | Notes |
+|---|---|---|
+| POST | `/pdf/edit` | `multipart/form-data` : `document_id`, `overlay` (PDF exporté par le navigateur, même nombre de pages que le document), `mode: replace ou copy`, `objects?`, `output_name?`. File d'attente comme les autres outils ; l'overlay est supprimé après usage (pas de relance possible) |
+| GET / PUT / DELETE | `/documents/{id}/draft` | Brouillon de l'éditeur : `{state}` (JSON, 12 Mo max). Un brouillon par utilisateur et par document |
+| GET | `/documents/{id}/versions` | Versions précédentes (créées par `mode=replace`), avec `download_url` |
+| GET | `/documents/{id}/versions/{v}/download` | Télécharge une version |
+| POST | `/documents/{id}/versions/{v}/restore` | Rend une version courante ; le contenu actuel devient une nouvelle version |
+
+Les versions comptent dans le quota de stockage. `file_url` d'un document inclut `?v=` (empreinte du contenu) pour
+que les visionneuses rechargent le fichier après une modification.
+
 ## Traitements
 
 | Méthode | Chemin | Notes |

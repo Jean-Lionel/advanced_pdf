@@ -161,7 +161,7 @@ Les tables Laravel standard (`sessions`, `cache`, `jobs`, `failed_jobs`, `passwo
 | Moteur | Rôle | Statut sur la machine de dev |
 |---|---|---|
 | **Poppler** (`pdfinfo`, `pdftoppm`, `pdftotext`, `pdfimages`, `pdfseparate`, `pdfunite`) | Inspection, vignettes, PDF→images/texte, extraction d'images | ✅ installé |
-| **qpdf** | Fusion, séparation, sélection/réordonnancement/rotation de pages, chiffrement AES-256, déchiffrement, réparation, linéarisation | ❌ à installer (`sudo apt install qpdf`) — **requis en Phase 2** |
+| **qpdf** | Fusion, séparation, sélection/réordonnancement/rotation de pages, chiffrement AES-256, déchiffrement, réparation, linéarisation | ✅ installé — requis pour les phases 2 et 3 |
 | **Ghostscript** | Compression (rééchantillonnage d'images), niveaux de gris, aplatissement, réparation de secours | ✅ installé |
 | **LibreOffice** (headless) | Word/Excel/PowerPoint/HTML → PDF | ✅ installé |
 | **OCRmyPDF + Tesseract** | OCR, PDF « cherchable », redressement (deskew) | ❌ à installer (`sudo apt install ocrmypdf tesseract-ocr-fra tesseract-ocr-swa …`) |
@@ -206,7 +206,7 @@ automatiquement marqué indisponible dans le catalogue.
 |---|---|---|
 | **1 — Fondations** ✅ livrée | Auth complète, layout, dashboard, upload, stockage privé, documents (dossiers, tags, favoris, corbeille, recherche), catalogue d'outils, visionneuse PDF.js, i18n FR/EN | Tests de fonctionnalités verts |
 | **2 — Outils cœur** ✅ livrée | Fusionner, séparer, organiser, tourner, supprimer, extraire des pages, compresser + pipeline `pdf_processing_tasks`, écran générique « ToolRunner », historique des traitements | Chaque outil testé sur de vrais PDF |
-| **3 — Éditeur** | Overlays (texte, image, formes, surlignage, masquage), annuler/rétablir, sauvegarde automatique, application via pdf-lib + versionnage | |
+| **3 — Éditeur** ✅ livrée | Overlays Fabric.js (texte, notes, images, formes, surlignage, masquage, réécriture du texte existant), annuler/rétablir, brouillon automatique ; export vectoriel pdf-lib + `qpdf --overlay` ; enregistrement en place (versions restaurables) ou en copie | Liens et rognage déplacés en phases 4 et 7 (non compatibles avec l'overlay) |
 | **4 — Signature & formulaires** | Signature tapée/dessinée/importée, bibliothèque, remplissage AcroForm, création de champs, aplatissement | |
 | **5 — Conversion & OCR** ✅ livrée | Office↔PDF, PDF↔images, PDF→texte, OCR multilingue FR/EN/SW | conversions réelles via file de traitements |
 | **6 — Sécurité** | Protéger, déverrouiller, filigrane, rédaction réelle, aplatissement | |

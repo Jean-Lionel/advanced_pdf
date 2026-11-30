@@ -10,7 +10,7 @@
     {
       "name": "queue",
       "runtimeExecutable": "php",
-      "runtimeArgs": ["backend/artisan", "queue:listen", "--tries=2", "--timeout=180"]
+      "runtimeArgs": ["backend/artisan", "queue:listen", "--tries=1", "--timeout=0"]
     },
     {
       "name": "web",
