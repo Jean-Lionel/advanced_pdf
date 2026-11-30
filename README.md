@@ -22,7 +22,31 @@ API **Laravel 12**, **MySQL 8**, moteurs de traitement spécialisés (Poppler, q
 - Interface en français et en anglais, responsive (tiroir de navigation sur mobile).
 - Sécurité : stockage privé, contrôle du contenu réel des fichiers, quotas par plan, accès réservé au propriétaire (un document d'un autre utilisateur renvoie une 404), limitation de débit, journal d'audit.
 
-**Prochaine étape : Phase 2**, avec les outils Fusionner, Séparer, Organiser, Pivoter, Supprimer et Extraire des pages, et Compresser. Elle nécessite `qpdf` (voir plus bas).
+## État : Phase 2 — Outils de base ✅
+
+Sept outils fonctionnent de bout en bout sur de vrais fichiers, en file d'attente, avec progression, annulation et historique :
+
+| Outil | Moteur | Ce qu'il fait |
+|---|---|---|
+| Fusionner | qpdf | PDF et images, ordre par glisser-déposer, sélection de pages et rotation par fichier, page de couverture |
+| Séparer | qpdf | Points de coupe visuels, plages, chaque page, toutes les N pages, par taille ; résultat dans un sous-dossier + ZIP |
+| Organiser les pages | qpdf | Réordonner, dupliquer, pivoter, supprimer, page blanche, import de pages d'autres PDF, annuler/rétablir |
+| Pivoter / Supprimer / Extraire des pages | qpdf | Sélection visuelle ou par plage (« 1-3, 5, 8-fin ») |
+| Compresser | Ghostscript + qpdf | Faible / recommandée / forte / personnalisée (dpi, qualité JPEG, niveaux de gris, métadonnées) ; garde l'original si rien n'est gagné |
+
+Chaque résultat devient un document dans le dossier de l'original et peut être enchaîné avec un autre outil (« Continuer avec »).
+La page **Historique** liste tous les traitements (téléchargement, ZIP, relance, annulation).
+
+## État : Phase 5 — Conversion & OCR ✅
+
+- PDF vers Word (DOCX), Excel (XLSX), PowerPoint (PPTX), images JPG/PNG ou texte brut.
+- Word/Excel/PowerPoint et HTML vers PDF ; jusqu’à 30 images vers un PDF multipage.
+- OCR PDF en français, anglais ou swahili (langues installées sur le serveur).
+- Les conversions sont asynchrones et leurs résultats sont enregistrés dans la bibliothèque.
+
+PDF vers Excel extrait le texte et répartit les lignes en cellules selon les espaces présents ; il ne reconstruit pas
+parfaitement les tableaux. PDF vers PowerPoint crée une diapositive image par page. PDF vers Word reste une conversion
+approximative, selon la mise en page source. Les scans nécessitent l’OCR.
 
 ## Prérequis
 
@@ -30,7 +54,8 @@ API **Laravel 12**, **MySQL 8**, moteurs de traitement spécialisés (Poppler, q
 - Node.js 20+ et npm
 - MySQL 8 : votre serveur, ou le conteneur Docker fourni
 - Poppler (`pdfinfo`, `pdftoppm`) : **requis** pour les vignettes et le nombre de pages
-- Optionnel dès maintenant, requis dans les phases suivantes : `qpdf`, `ghostscript`, `libreoffice`, `ocrmypdf` + `tesseract-ocr-fra`
+- `qpdf` et `ghostscript` : **requis** pour les outils de la Phase 2 (sinon ils apparaissent « Indisponible »)
+- Phase 5 : `libreoffice`, `ocrmypdf` et les modèles Tesseract des langues choisies (`eng`, `fra`, `swa`)
 
 ```bash
 sudo apt install poppler-utils qpdf ghostscript
@@ -82,6 +107,7 @@ La taille maximale réellement acceptée est fixée par `PDF_UPLOAD_MAX_MB` et p
 | `npm run test` (frontend) | Tests unitaires de l'interface |
 | `npm run build` (frontend) | Vérification des types et build de production |
 | `php artisan documents:purge-trash` | Purge la corbeille (planifiée chaque jour, voir `routes/console.php`) |
+| `php artisan processing:prune` | Échoue les tâches bloquées, supprime les dossiers temporaires et les tâches de plus de 90 jours (planifiée toutes les heures) |
 | `php artisan schedule:work` | Exécute les tâches planifiées en développement |
 
 ## Configuration (`backend/.env`)

@@ -186,14 +186,15 @@ automatiquement marqué indisponible dans le catalogue.
    (pikepdf/qpdf + rastérisation de la page en dernier recours) et nettoyer métadonnées et calques. Phase 6.
 4. **Signatures** : la Phase 4 livre des signatures **visuelles**. Une signature **numérique** (PAdES, certificat
    X.509, horodatage) est un module distinct et ne sera pas présentée comme juridiquement certifiée avant d'exister.
-5. **Déverrouillage** : uniquement avec le mot de passe fourni par l'utilisateur. Aucun contournement.
-6. **Compression** : Ghostscript est **avec perte** dès qu'il rééchantillonne les images ; l'UI l'indique.
+5. **Conversion PDF vers Office** : Word et les tableaux Excel sont des conversions approximatives ; PDF vers PowerPoint conserve chaque page sous forme d'image. L'interface décrit ces limites.
+6. **Déverrouillage** : uniquement avec le mot de passe fourni par l'utilisateur. Aucun contournement.
+7. **Compression** : Ghostscript est **avec perte** dès qu'il rééchantillonne les images ; l'UI l'indique.
    Certains PDF déjà optimisés grossissent : on renvoie alors l'original.
-7. **OCR du kirundi** : Tesseract n'a pas de modèle `run` officiel. On proposera FR/EN/SW comme alternatives
+8. **OCR du kirundi** : Tesseract n'a pas de modèle `run` officiel. FR/EN/SW sont proposés comme alternatives
    et l'entraînement d'un modèle comme piste ultérieure.
-8. **Limites PHP** : `upload_max_filesize` vaut 2 Mo par défaut ; le script de dev lance PHP avec des limites
+9. **Limites PHP** : `upload_max_filesize` vaut 2 Mo par défaut ; le script de dev lance PHP avec des limites
    relevées, et la prod doit les configurer (PHP-FPM + Nginx `client_max_body_size`).
-9. **Fichiers malveillants** : le traitement par binaires externes est une surface d'attaque. Exécution avec
+10. **Fichiers malveillants** : le traitement par binaires externes est une surface d'attaque. Exécution avec
    délais (timeouts), répertoires temporaires isolés, pas d'interpolation shell (tableaux d'arguments),
    point d'accroche pour ClamAV.
 
@@ -204,10 +205,10 @@ automatiquement marqué indisponible dans le catalogue.
 | Phase | Contenu | Livrable « fini » |
 |---|---|---|
 | **1 — Fondations** ✅ livrée | Auth complète, layout, dashboard, upload, stockage privé, documents (dossiers, tags, favoris, corbeille, recherche), catalogue d'outils, visionneuse PDF.js, i18n FR/EN | Tests de fonctionnalités verts |
-| **2 — Outils cœur** | Fusionner, séparer, organiser, tourner, supprimer, extraire des pages, compresser + pipeline `pdf_processing_tasks`, écran générique « ToolRunner », historique des traitements | Chaque outil testé sur de vrais PDF |
+| **2 — Outils cœur** ✅ livrée | Fusionner, séparer, organiser, tourner, supprimer, extraire des pages, compresser + pipeline `pdf_processing_tasks`, écran générique « ToolRunner », historique des traitements | Chaque outil testé sur de vrais PDF |
 | **3 — Éditeur** | Overlays (texte, image, formes, surlignage, masquage), annuler/rétablir, sauvegarde automatique, application via pdf-lib + versionnage | |
 | **4 — Signature & formulaires** | Signature tapée/dessinée/importée, bibliothèque, remplissage AcroForm, création de champs, aplatissement | |
-| **5 — Conversion & OCR** | Office↔PDF, PDF↔images, PDF→texte, OCR multilingue | |
+| **5 — Conversion & OCR** ✅ livrée | Office↔PDF, PDF↔images, PDF→texte, OCR multilingue FR/EN/SW | conversions réelles via file de traitements |
 | **6 — Sécurité** | Protéger, déverrouiller, filigrane, rédaction réelle, aplatissement | |
 | **7 — Avancé** | Comparaison, réparation, métadonnées, signets, workflows, traitement par lots, panneau d'administration | |
 

@@ -97,8 +97,51 @@ serveur) · `disabled` (désactivé par `PDF_DISABLED_TOOLS`).
 | 429 | Trop de requêtes |
 | 5xx | Message générique (`APP_DEBUG=false`) ; les détails restent dans les journaux |
 
-## À venir (Phase 2+)
+## Outils PDF (Phases 2 et 5)
 
-`POST /api/pdf/{merge|split|organize|rotate|extract-pages|delete-pages|compress|protect}` créera une
-`pdf_processing_task`, suivie par `GET /api/processing/{id}` et récupérée par `GET /api/processing/{id}/download`
-(voir [ARCHITECTURE.md](ARCHITECTURE.md#4-structure-backend-laravel)).
+Chaque appel valide les options, crée une tâche et répond **202** avec l'objet `ProcessingTask` (statut `pending`).
+Le client suit ensuite la tâche via `GET /api/processing/{id}`. Les documents d'entrée doivent appartenir à
+l'utilisateur, ne pas être dans la corbeille et ne pas être protégés par un mot de passe. Les pages se décrivent
+par des plages : `"1-3, 5, 8-end"` (`end`, `fin`, `last` ou `z` désignent la dernière page).
+
+| Méthode | Chemin | Corps |
+|---|---|---|
+| POST | `/pdf/merge` | `files: [{document_id, pages?, rotate?: 0/90/180/270}]` (2 à 50 fichiers, PDF ou images), `cover_title?`, `output_name?` |
+| POST | `/pdf/split` | `document_id`, `mode: every_page, every_n, ranges, after ou size`, puis `n`, `ranges[]`, `after` ou `max_size_mb` |
+| POST | `/pdf/organize` | `document_id`, `pages: [{document_id?, page?, blank?, rotate?}]` (ordre du résultat), `output_name?` |
+| POST | `/pdf/rotate-pages` | `document_id`, `angle: 90/180/270`, `pages?` (toutes par défaut) |
+| POST | `/pdf/delete-pages` | `document_id`, `pages` (au moins une page doit rester) |
+| POST | `/pdf/extract-pages` | `document_id`, `pages` (dans l'ordre voulu), `output_name?` |
+| POST | `/pdf/compress` | `document_id`, `level: low, recommended, strong ou custom`, `dpi?`, `quality?` (10-95), `grayscale?`, `strip_metadata?` |
+
+Les conversions de la phase 5 prennent `document_ids: [id]`. Les outils image vers PDF acceptent de 1 à 30 images ;
+les autres conversions acceptent un document. Les entrées doivent correspondre au type attendu et appartenir à
+l’utilisateur. La résolution des exports image est réglable avec `dpi` (72–300) ; l’OCR accepte `languages` parmi
+`eng`, `fra`, `swa` et leurs combinaisons.
+
+| Méthode | Chemin | Entrée → résultat |
+|---|---|---|
+| POST | `/pdf/pdf-to-word` | PDF → DOCX éditable (LibreOffice) |
+| POST | `/pdf/pdf-to-excel` | PDF → XLSX, texte extrait en lignes et colonnes approximatives |
+| POST | `/pdf/pdf-to-powerpoint` | PDF → PPTX, une diapositive image par page |
+| POST | `/pdf/pdf-to-jpg`, `/pdf/pdf-to-png` | PDF → un document image par page (`dpi?`) |
+| POST | `/pdf/pdf-to-text` | PDF → TXT UTF-8 (Poppler) |
+| POST | `/pdf/word-to-pdf`, `/pdf/excel-to-pdf`, `/pdf/powerpoint-to-pdf` | Document bureautique → PDF (LibreOffice) |
+| POST | `/pdf/html-to-pdf` | HTML → PDF (LibreOffice) |
+| POST | `/pdf/image-to-pdf` | Images → PDF multipage (ordre de `document_ids`) |
+| POST | `/pdf/ocr-pdf` | PDF → PDF consultable (`languages?`, OCRmyPDF + Tesseract) |
+
+Limites : 30 lancements par minute, et la limite quotidienne du plan (50 par jour pour le plan gratuit, réponse `429`).
+
+## Traitements
+
+| Méthode | Chemin | Notes |
+|---|---|---|
+| GET | `/processing` | Historique paginé (`status?`, `tool?`, `per_page?`) |
+| GET | `/processing/{id}` | `status` (`pending`, `processing`, `completed`, `failed`, `cancelled`), `progress`, `inputs`, `outputs` (documents créés), `result` (ex. `original_bytes`, `output_bytes`, `reduction_percent`, `already_optimized`), `error_code`, `error_message` |
+| POST | `/processing/{id}/cancel` | Annule une tâche en attente ou en cours (`409` si elle est terminée) |
+| POST | `/processing/{id}/retry` | Relance avec les mêmes options (`202`) |
+| GET | `/processing/{id}/download` | Un résultat : le fichier. Plusieurs : une archive ZIP |
+
+Codes d'erreur (`error_code`) : `encrypted`, `invalid_pages`, `cannot_delete_all`, `document_missing`, `quota_exceeded`,
+`tool_unavailable`, `cancelled`, `timeout`, `processing_failed`. Les détails techniques restent dans `processing_logs`.
