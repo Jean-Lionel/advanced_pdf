@@ -22,6 +22,7 @@ final class OperationRegistry
         'unlock-pdf' => UnlockPdfOperation::class,
         'add-watermark' => WatermarkOperation::class,
         'edit-pdf' => EditOperation::class,
+        'fill-forms' => ClientPdfOperation::class,
         'pdf-to-word' => PdfToOfficeOperation::class,
         'pdf-to-excel' => PdfToExcelOperation::class,
         'pdf-to-powerpoint' => PdfToOfficeOperation::class,

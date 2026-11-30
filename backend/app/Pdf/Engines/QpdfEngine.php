@@ -142,6 +142,12 @@ class QpdfEngine extends BinaryEngine
         $this->run(['--warning-exit-0', $input, '--overlay', $overlay, '--', $output]);
     }
 
+    /** Rewrites a PDF from scratch: validates its structure and repairs minor issues. */
+    public function normalize(string $input, string $output): void
+    {
+        $this->run(['--warning-exit-0', $input, '--object-streams=generate', $output]);
+    }
+
     /**
      * @param  array<int, int>  $rotations
      * @return list<string>

@@ -7,7 +7,7 @@ import type { OverlayPage } from '@/lib/overlayExport'
 
 export type ToolId =
   | 'select' | 'edit-text' | 'text' | 'note' | 'highlight' | 'underline' | 'strike'
-  | 'whiteout' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'draw' | 'image'
+  | 'whiteout' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'draw' | 'image' | 'signature'
 
 export type FontFamily = 'Helvetica' | 'Times' | 'Courier'
 
@@ -564,24 +564,70 @@ export function createEditor() {
     return activeObjects().some((o) => o instanceof Textbox && o.isEditing)
   }
 
-  /** Adds an image (data URL) centred on a page, scaled to at most 40 % of the page width. */
-  async function addImage(dataUrl: string, page = state.currentPage) {
+  /** Centre of the visible part of a page, so new objects appear where the user is looking. */
+  function placementCenter(page: number): { x: number; y: number } {
+    const size = sizes.get(page)!
+    const element = canvases.get(page)?.getElement().closest('[data-page]') as HTMLElement | null
+    const scroller = element?.closest('.overflow-auto') as HTMLElement | null
+    if (!element || !scroller) return { x: size.width / 2, y: size.height / 2 }
+    const pageRect = element.getBoundingClientRect()
+    const viewRect = scroller.getBoundingClientRect()
+    const top = Math.max(pageRect.top, viewRect.top)
+    const bottom = Math.min(pageRect.bottom, viewRect.bottom)
+    const y = bottom > top ? ((top + bottom) / 2 - pageRect.top) / state.scale : size.height / 2
+    return { x: size.width / 2, y: Math.min(Math.max(y, 40), size.height - 40) }
+  }
+
+  /**
+   * Adds an image (data URL) in the visible area of a page, scaled to at most `maxWidthRatio`
+   * of the page width. Signatures use kind "signature".
+   */
+  async function addImage(dataUrl: string, page = state.currentPage, options: { kind?: string; maxWidthRatio?: number } = {}) {
     const canvas = canvases.get(page)
     const size = sizes.get(page)
     if (!canvas || !size) return
     const image = await FabricImage.fromURL(dataUrl)
-    const scale = Math.min(1, (size.width * 0.4) / (image.width || 1), (size.height * 0.4) / (image.height || 1))
-    decorate(image, 'image')
+    const ratio = options.maxWidthRatio ?? 0.4
+    const scale = Math.min(1, (size.width * ratio) / (image.width || 1), (size.height * 0.4) / (image.height || 1))
+    const center = placementCenter(page)
+    decorate(image, options.kind ?? 'image')
     image.set({
       scaleX: scale,
       scaleY: scale,
-      left: (size.width - image.width * scale) / 2,
-      top: (size.height - image.height * scale) / 2,
+      left: center.x - (image.width * scale) / 2,
+      top: center.y - (image.height * scale) / 2,
     })
     canvas.add(image)
     setActivePage(page)
     setTool('select')
     canvas.setActiveObject(image)
+    canvas.requestRenderAll()
+    record()
+  }
+
+  /** Adds a ready-made text (date, name, job title…) in the visible area of a page. */
+  function addText(content: string, page = state.currentPage) {
+    const canvas = canvases.get(page)
+    if (!canvas) return
+    // Stamps go under the last signature (or stamp) of the page, else in the visible area.
+    const anchor = [...canvas.getObjects()].reverse().find((o) => ['signature', 'stamp'].includes((o as Kinded).kind ?? ''))
+    let x: number
+    let y: number
+    if (anchor) {
+      const bounds = anchor.getBoundingRect()
+      x = bounds.left
+      y = bounds.top + bounds.height + 4
+    } else {
+      const center = placementCenter(page)
+      x = center.x - 100
+      y = center.y
+    }
+    const box = textbox('text', x, y, content, { width: 200, fontSize: 11 })
+    ;(box as Kinded).kind = 'stamp'
+    canvas.add(box)
+    setActivePage(page)
+    setTool('select')
+    canvas.setActiveObject(box)
     canvas.requestRenderAll()
     record()
   }
@@ -664,7 +710,7 @@ export function createEditor() {
     state, listeners,
     register, unregister, setScale, setTool, setActivePage,
     applyProps, deleteSelection, duplicate, copy, paste, nudge, arrange, deselect, isEditingText,
-    addImage, replaceText,
+    addImage, addText, replaceText,
     undo, redo, resetHistory, serialize, load, clear, overlayPages, dispose,
     canvasCount: () => canvases.size,
     util,

@@ -27,11 +27,11 @@ return [
         // Edit & Sign
         'edit-pdf' => $tool('edit-sign', 3, ['qpdf'], implemented: true),
         'sign-pdf' => $tool('edit-sign', 4, ['qpdf'], implemented: true),
-        'fill-forms' => $tool('edit-sign', 4, implemented: true),
+        'fill-forms' => $tool('edit-sign', 4, ['qpdf'], implemented: true),
         'annotate-pdf' => $tool('edit-sign', 3, ['qpdf'], implemented: true),
         'add-text' => $tool('edit-sign', 3, ['qpdf'], implemented: true),
         'add-images' => $tool('edit-sign', 3, ['qpdf'], implemented: true),
-        'add-links' => $tool('edit-sign', 4),
+        'add-links' => $tool('edit-sign', 4, ['qpdf'], implemented: true),
 
         // Organize
         'merge-pdf' => $tool('organize', 2, ['qpdf'], implemented: true),

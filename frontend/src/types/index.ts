@@ -186,3 +186,5 @@ export interface OrganizePage {
   blank?: boolean
   rotate?: number
 }
+
+export type SignatureItem = SavedSignature

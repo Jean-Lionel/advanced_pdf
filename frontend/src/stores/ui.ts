@@ -21,6 +21,25 @@ let nextId = 1
 export const useUiStore = defineStore('ui', () => {
   const toasts = ref<Toast[]>([])
   const drawerOpen = ref(false)
+
+  // Desktop sidebar reduced to an icon rail (remembered per browser).
+  const SIDEBAR_KEY = 'apdf.sidebarCollapsed'
+  let initialCollapsed = false
+  try {
+    initialCollapsed = localStorage.getItem(SIDEBAR_KEY) === '1'
+  } catch {
+    /* storage unavailable */
+  }
+  const sidebarCollapsed = ref(initialCollapsed)
+
+  function toggleSidebar() {
+    sidebarCollapsed.value = !sidebarCollapsed.value
+    try {
+      localStorage.setItem(SIDEBAR_KEY, sidebarCollapsed.value ? '1' : '0')
+    } catch {
+      /* storage unavailable */
+    }
+  }
   const confirmRequest = ref<ConfirmRequest | null>(null)
 
   function toast(message: string, kind: Toast['kind'] = 'success', action?: Toast['action']) {
@@ -45,5 +64,5 @@ export const useUiStore = defineStore('ui', () => {
     confirmRequest.value = null
   }
 
-  return { toasts, drawerOpen, confirmRequest, toast, dismiss, confirm, settleConfirm }
+  return { toasts, drawerOpen, sidebarCollapsed, toggleSidebar, confirmRequest, toast, dismiss, confirm, settleConfirm }
 })

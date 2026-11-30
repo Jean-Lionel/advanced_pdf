@@ -131,19 +131,25 @@ export const signaturesApi = {
   async list() {
     return (await http.get<Data<SavedSignature[]>>('/signatures')).data.data
   },
-  async create(payload: { name: string; type: SavedSignature['type']; font?: string; image: File; is_default?: boolean }) {
+  async create(payload: { name: string; type: SavedSignature['type']; font?: string | null; image: File | Blob; is_default?: boolean }) {
     const form = new FormData()
     form.append('name', payload.name)
     form.append('type', payload.type)
     if (payload.font) form.append('font', payload.font)
     if (payload.is_default) form.append('is_default', '1')
-    form.append('image', payload.image)
+    form.append('image', payload.image, payload.image instanceof File ? payload.image.name : 'signature.png')
     return (await http.post<Data<SavedSignature>>('/signatures', form)).data.data
+  },
+  async update(id: string, payload: { name?: string; is_default?: boolean }) {
+    return (await http.patch<Data<SavedSignature>>(`/signatures/${id}`, payload)).data.data
   },
   async setDefault(id: string) {
     return (await http.put<Data<SavedSignature>>(`/signatures/${id}/default`)).data.data
   },
   async delete(id: string) {
+    await http.delete(`/signatures/${id}`)
+  },
+  async remove(id: string) {
     await http.delete(`/signatures/${id}`)
   },
   async image(id: string) {
@@ -278,6 +284,24 @@ export const editorApi = {
     form.append('overlay', new Blob([overlay as BlobPart], { type: 'application/pdf' }), 'overlay.pdf')
     return (
       await http.post<{ data: ProcessingTask }>('/pdf/edit', form, {
+        onUploadProgress: (e) => onProgress(e.total ? Math.round((e.loaded / e.total) * 100) : 0),
+      })
+    ).data.data
+  },
+}
+
+/** Forms and links: saves a PDF rebuilt in the browser with pdf-lib. */
+export const formsApi = {
+  async save(documentId: string, pdf: Uint8Array, mode: 'replace' | 'copy', meta: { fields: number; links: number; flattened: boolean }, onProgress: (percent: number) => void) {
+    const form = new FormData()
+    form.append('document_id', documentId)
+    form.append('mode', mode)
+    form.append('fields', String(meta.fields))
+    form.append('links', String(meta.links))
+    form.append('flattened', meta.flattened ? '1' : '0')
+    form.append('file', new Blob([pdf as BlobPart], { type: 'application/pdf' }), 'document.pdf')
+    return (
+      await http.post<{ data: ProcessingTask }>('/pdf/forms', form, {
         onUploadProgress: (e) => onProgress(e.total ? Math.round((e.loaded / e.total) * 100) : 0),
       })
     ).data.data

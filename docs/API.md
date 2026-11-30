@@ -90,14 +90,15 @@ serveur) · `disabled` (désactivé par `PDF_DISABLED_TOOLS`).
 | Méthode | Chemin | Notes |
 |---|---|---|
 | GET | `/signatures` | Signatures du compte, signature par défaut en premier |
-| POST | `/signatures` | `multipart/form-data` : `name`, `type: typed\|drawn\|uploaded`, `image` (PNG/JPG/WEBP, ≤ 2 Mo), `font?`, `is_default?` |
+| POST | `/signatures` | `multipart/form-data` : `name`, `type: typed\|drawn\|uploaded`, `image` (PNG/JPG/WEBP, ≤ 2 Mo, ≤ 2400 × 1200 px), `font?`, `is_default?`. 20 signatures max ; la première devient la signature par défaut |
+| PATCH | `/signatures/{id}` | `name?`, `is_default?` |
 | GET | `/signatures/{id}/image` | Image privée, réservée au propriétaire |
 | PUT | `/signatures/{id}/default` | Définit la signature par défaut |
-| DELETE | `/signatures/{id}` | Supprime la signature et son image privée |
+| DELETE | `/signatures/{id}` | Supprime la signature et son image privée ; la plus ancienne restante devient la signature par défaut |
 
 Ces signatures sont des images insérées visuellement dans l'éditeur ; elles ne constituent pas une signature numérique certifiée.
-Le remplissage, la création et l'aplatissement des champs AcroForm s'effectuent côté navigateur avec pdf-lib et sont enregistrés
-comme un nouveau document ; ils n'ajoutent pas de point d'accès API.
+Le remplissage, la création et l'aplatissement des champs AcroForm s'effectuent côté navigateur avec pdf-lib, puis le PDF
+est envoyé à `POST /pdf/forms` (voir « Formulaires » ci-dessous).
 
 ## Erreurs
 
@@ -180,6 +181,15 @@ Le rognage (CropBox), le redimensionnement, le N-up A4 paysage et la numérotati
 avec pdf-lib ; ils enregistrent une nouvelle copie. Le rognage ne supprime pas confidentiellement le contenu hors cadre.
 La comparaison rend les pages de même numéro côté navigateur à environ 80 dpi, ignore un faible bruit de rendu et mesure
 la proportion de pixels différents. Elle est limitée à 100 pages et ne constitue pas un diff sémantique ou une preuve juridique.
+
+## Formulaires (Phase 4)
+
+| Méthode | Chemin | Notes |
+|---|---|---|
+| POST | `/pdf/forms` | `multipart/form-data` : `document_id`, `file` (PDF complet reconstruit par le navigateur, même nombre de pages), `mode: replace ou copy`, `fields?`, `links?`, `flattened?`. Le serveur réécrit le fichier avec qpdf (validation, normalisation) ; le fichier envoyé est supprimé après usage |
+
+Signer un document utilise l'éditeur : la signature est une image placée sur la page et enregistrée via `/pdf/edit`.
+Ce sont des **signatures visuelles**, pas des signatures numériques certifiées.
 
 ## Traitements
 

@@ -4,6 +4,7 @@ return [
     'invalid_pages_detail' => 'Sélection de pages invalide. Utilisez par exemple « 1-3, 5, 8-fin » (le document compte :count pages).',
     'single_page' => 'Ce document ne contient qu’une page : il n’y a rien à séparer.',
     'names' => [
+        'form_saved' => ':name (formulaire)',
         'edited' => ':name (modifié)',
         'merged' => ':name (fusionné)',
         'split_part' => ':name (pages :pages)',

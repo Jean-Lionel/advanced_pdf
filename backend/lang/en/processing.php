@@ -4,6 +4,7 @@ return [
     'invalid_pages_detail' => 'Invalid page selection. Use for example “1-3, 5, 8-end” (the document has :count pages).',
     'single_page' => 'This document has a single page: there is nothing to split.',
     'names' => [
+        'form_saved' => ':name (form)',
         'edited' => ':name (edited)',
         'merged' => ':name (merged)',
         'split_part' => ':name (pages :pages)',

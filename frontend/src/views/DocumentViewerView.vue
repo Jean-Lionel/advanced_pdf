@@ -50,7 +50,7 @@ watch(() => library.revision, async () => {
 
 /** Implemented tools that work on a single PDF. */
 const toolsForDocument = computed(() =>
-  ['edit-pdf', 'annotate-pdf', 'merge-pdf', 'split-pdf', 'organize-pages', 'rotate-pages', 'extract-pages', 'delete-pages', 'compress-pdf']
+  ['edit-pdf', 'sign-pdf', 'fill-forms', 'add-links', 'annotate-pdf', 'merge-pdf', 'split-pdf', 'organize-pages', 'rotate-pages', 'extract-pages', 'delete-pages', 'compress-pdf']
     .filter((slug) => library.tools.find((tool) => tool.slug === slug)?.status === 'available'),
 )
 

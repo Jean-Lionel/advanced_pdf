@@ -83,8 +83,10 @@ class RunPdfTask implements ShouldQueue
         } finally {
             File::deleteDirectory($workDir);
             // Files uploaded only for this task (e.g. the editor's overlay) are not kept.
-            if ($upload = data_get($task->options, 'overlay_path')) {
-                Storage::disk((string) config('pdf.disk'))->delete($upload);
+            foreach (['overlay_path', 'upload_path'] as $key) {
+                if ($upload = data_get($task->options, $key)) {
+                    Storage::disk((string) config('pdf.disk'))->delete($upload);
+                }
             }
             $this->forgetPassword($task);
         }

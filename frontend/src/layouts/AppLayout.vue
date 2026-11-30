@@ -93,10 +93,10 @@ defineExpose({ openPicker })
 </script>
 
 <template>
-  <div class="min-h-dvh lg:pl-[264px]">
+  <div class="min-h-dvh transition-[padding] duration-200 ease-out" :class="ui.sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-[264px]'">
     <!-- Desktop sidebar -->
     <div class="fixed inset-y-0 left-0 z-40 hidden lg:block">
-      <AppSidebar />
+      <AppSidebar collapsible />
     </div>
 
     <!-- Mobile drawer -->

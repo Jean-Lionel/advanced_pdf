@@ -38,6 +38,7 @@ const router = createRouter({
         { path: 'trash', name: 'trash', component: () => import('@/views/DocumentsView.vue'), props: { mode: 'trash' }, meta: { title: 'nav.trash' } },
         { path: 'documents/:id', name: 'document', component: () => import('@/views/DocumentViewerView.vue'), props: true },
         { path: 'edit/:id', name: 'editor', component: () => import('@/views/EditorView.vue'), props: true, meta: { title: 'editor.title' } },
+        { path: 'forms/:id', name: 'forms', component: () => import('@/views/FormsView.vue'), props: true, meta: { title: 'forms.title' } },
         { path: 'shared', name: 'shared', component: () => import('@/views/ComingSoonView.vue'), props: { feature: 'shared' }, meta: { title: 'nav.shared' } },
         { path: 'history', name: 'history', component: () => import('@/views/HistoryView.vue'), meta: { title: 'nav.history' } },
         { path: 'workflows', name: 'workflows', component: () => import('@/views/WorkflowsView.vue'), meta: { title: 'nav.workflows' } },

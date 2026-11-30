@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\Processing\StartProcessingTask;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Pdf\ClientPdfRequest;
 use App\Http\Requests\Pdf\CompressRequest;
 use App\Http\Requests\Pdf\EditRequest;
 use App\Http\Requests\Pdf\MergeRequest;
@@ -108,6 +109,20 @@ class PdfToolController extends Controller
 
         try {
             return $this->run($request, 'edit-pdf', ['overlay_path' => $path]);
+        } catch (Throwable $e) {
+            $disk->delete($path);
+            throw $e;
+        }
+    }
+
+    /** Saves a PDF rebuilt in the browser (forms, links): stored privately until the task has used it. */
+    public function forms(ClientPdfRequest $request): JsonResponse
+    {
+        $disk = Storage::disk((string) config('pdf.disk'));
+        $path = $request->file('file')->storeAs('client-uploads/'.$request->user()->id, Str::ulid().'.pdf', ['disk' => config('pdf.disk')]);
+
+        try {
+            return $this->run($request, 'fill-forms', ['upload_path' => $path]);
         } catch (Throwable $e) {
             $disk->delete($path);
             throw $e;

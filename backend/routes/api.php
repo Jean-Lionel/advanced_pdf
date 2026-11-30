@@ -49,6 +49,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('signatures', [SignatureController::class, 'index']);
     Route::post('signatures', [SignatureController::class, 'store']);
     Route::get('signatures/{signature}/image', [SignatureController::class, 'image'])->name('signatures.image');
+    Route::patch('signatures/{signature}', [SignatureController::class, 'update']);
     Route::put('signatures/{signature}/default', [SignatureController::class, 'makeDefault']);
     Route::delete('signatures/{signature}', [SignatureController::class, 'destroy']);
 
@@ -104,6 +105,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('add-watermark', [PdfToolController::class, 'watermark']);
         Route::post('protect-pdf', [PdfToolController::class, 'passwordTool'])->defaults('tool', 'protect-pdf');
         Route::post('unlock-pdf', [PdfToolController::class, 'passwordTool'])->defaults('tool', 'unlock-pdf');
+        Route::post('forms', [PdfToolController::class, 'forms']);
         foreach ([
             'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-jpg', 'pdf-to-png', 'pdf-to-text',
             'word-to-pdf', 'excel-to-pdf', 'powerpoint-to-pdf', 'image-to-pdf', 'html-to-pdf', 'ocr-pdf', 'extract-text',

@@ -21,7 +21,12 @@ const TOOL_FOR_SLUG: Record<string, string> = {
   'add-images': 'image',
 }
 
+/** Forms and links use the forms editor; everything else opens the page editor. */
 function open(id: string) {
+  if (props.slug === 'fill-forms' || props.slug === 'add-links') {
+    void router.replace({ path: `/forms/${id}`, query: { mode: props.slug === 'add-links' ? 'link' : 'fill' } })
+    return
+  }
   void router.replace({ path: `/edit/${id}`, query: { tool: TOOL_FOR_SLUG[props.slug] ?? 'select' } })
 }
 

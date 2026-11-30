@@ -45,6 +45,7 @@ const current = computed(() => ({
 
 const showText = computed(() => (selection.value ? selection.value.isText : ['text', 'select'].includes(props.editor.state.tool)))
 const showStroke = computed(() => (selection.value ? selection.value.hasStroke : ['rect', 'ellipse', 'line', 'arrow', 'draw', 'underline'].includes(props.editor.state.tool)))
+const showColor = computed(() => (selection.value ? selection.value.isText || selection.value.hasStroke : true))
 const showFill = computed(() => (selection.value ? selection.value.hasFill : ['rect', 'ellipse'].includes(props.editor.state.tool)))
 
 function num(event: Event) {
@@ -61,8 +62,8 @@ function num(event: Event) {
       <p v-if="selection" class="mt-0.5 font-medium">{{ t(`editor.kind.${selection.kind}`, selection.kind) }}</p>
     </div>
 
-    <!-- Colour -->
-    <div>
+    <!-- Colour (not for images and signatures) -->
+    <div v-if="showColor">
       <p class="mb-1.5 font-medium">{{ showText && !showStroke ? t('editor.textColor') : t('editor.color') }}</p>
       <div class="flex flex-wrap items-center gap-1.5">
         <button

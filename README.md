@@ -67,6 +67,24 @@ standard ne couvrent que les alphabets d'Europe occidentale, et le **masque blan
 Le remplissage et la création de formulaires s'exécutent dans le navigateur avec pdf-lib. Ils ne modifient pas le document source.
 Les PDF chiffrés ou les types de champs AcroForm non pris en charge doivent être traités avec un autre outil.
 
+## État : Phase 4 — Signature & formulaires ✅
+
+**Signer** (outil *Signer un PDF*, bouton *Signer* du menu, ou touche **G** dans l'éditeur) :
+- Bibliothèque personnelle de signatures (20 max.) : **dessinée** (souris, doigt, stylet), **saisie** dans une police
+  manuscrite (Great Vibes, Dancing Script, Satisfy, Caveat — auto-hébergées) ou **importée** (PNG/JPG, fond blanc rendu transparent).
+  Signature par défaut, suppression ; images PNG privées, recadrées automatiquement.
+- Placement sur la page puis déplacement, redimensionnement, rotation, opacité ; mentions **date du jour**, **nom**, **fonction**.
+- Il s'agit d'une **signature visuelle** (image apposée), clairement présentée comme telle : ce n'est pas une signature
+  électronique certifiée (certificat X.509, horodatage).
+
+**Formulaires & liens** (`/forms/{document}` ; outils *Remplir un formulaire* et *Ajouter des liens*) :
+- Remplissage des champs AcroForm existants (texte, zone de texte, case, boutons radio, liste déroulante, liste multiple).
+- Création de champs : texte, multi-ligne, case à cocher, groupe de boutons radio, liste déroulante, date ; nom, valeur par
+  défaut, options, obligatoire, taille de police. Liens vers une adresse web ou une page du document.
+- Option **aplatir** (les champs deviennent du contenu fixe) ; export des données en **JSON**.
+- Le PDF est reconstruit dans le navigateur (pdf-lib), puis validé et normalisé par le serveur (`qpdf`) ;
+  enregistrement en place (version précédente conservée) ou en copie.
+
 ## État : Phase 5 — Conversion & OCR ✅
 
 - PDF vers Word (DOCX), Excel (XLSX), PowerPoint (PPTX), images JPG/PNG ou texte brut.

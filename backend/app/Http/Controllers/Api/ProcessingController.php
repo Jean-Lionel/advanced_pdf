@@ -79,8 +79,8 @@ class ProcessingController extends Controller
     public function retry(Request $request, string $task, StartProcessingTask $start): JsonResponse
     {
         $model = $this->find($request, $task);
-        // Editor saves upload a one-off overlay that is deleted after use: they cannot be replayed.
-        if (in_array($model->tool, ['edit-pdf', 'add-watermark', 'protect-pdf', 'unlock-pdf'], true)) {
+        // Editor and form saves upload a one-off file that is deleted after use: they cannot be replayed.
+        if (in_array($model->tool, ['edit-pdf', 'fill-forms', 'add-watermark', 'protect-pdf', 'unlock-pdf'], true)) {
             throw ValidationException::withMessages(['task' => __('processing.errors.not_retryable')]);
         }
         $available = Document::where('user_id', $request->user()->id)->whereIn('id', $model->input_document_ids ?? [])->count();

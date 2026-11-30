@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Clock, CircleAlert } from 'lucide-vue-next'
 import EditorLauncher from '@/components/editor/EditorLauncher.vue'
-import FormTool from '@/components/tools/runner/FormTool.vue'
 import CompressTool from '@/components/tools/runner/CompressTool.vue'
 import ConversionTool from '@/components/tools/runner/ConversionTool.vue'
 import MergeTool from '@/components/tools/runner/MergeTool.vue'
@@ -115,8 +114,7 @@ function onRetried(task: ProcessingTask) {
         <p v-if="error" class="mb-4 flex items-start gap-2 rounded-md bg-danger-50 px-3 py-2.5 text-[13px] text-red-700" role="alert">
           <CircleAlert :size="16" class="mt-px shrink-0" />{{ error }}
         </p>
-        <EditorLauncher v-if="['edit-pdf', 'sign-pdf', 'annotate-pdf', 'add-text', 'add-images'].includes(slug)" :slug="slug" :initial-document-id="initialDocumentId" />
-        <FormTool v-else-if="slug === 'fill-forms'" :initial-document-id="initialDocumentId" />
+        <EditorLauncher v-if="['edit-pdf', 'annotate-pdf', 'add-text', 'add-images', 'sign-pdf', 'fill-forms', 'add-links'].includes(slug)" :slug="slug" :initial-document-id="initialDocumentId" />
         <PasswordTool
           v-else-if="slug === 'protect-pdf' || slug === 'unlock-pdf'"
           :key="`${slug}-${formKey}`"
