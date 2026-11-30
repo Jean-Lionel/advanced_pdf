@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import { ArrowLeft, Download, FileQuestion, Info, LoaderCircle, Lock, PanelRightClose, RotateCcw, Star } from 'lucide-vue-next'
+import { ArrowLeft, Download, PenLine, FileQuestion, Info, LoaderCircle, Lock, PanelRightClose, RotateCcw, Star } from 'lucide-vue-next'
 import DocumentActionsMenu from '@/components/documents/DocumentActionsMenu.vue'
 import PdfViewer from '@/components/viewer/PdfViewer.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -11,6 +11,7 @@ import StatusBadge from '@/components/ui/StatusBadge.vue'
 import TagChip from '@/components/ui/TagChip.vue'
 import { documentsApi } from '@/api'
 import { useFormat } from '@/composables/useFormat'
+import { TOOL_ICONS } from '@/data/tools'
 import { useDocumentActions } from '@/stores/documentActions'
 import { useLibraryStore } from '@/stores/library'
 import type { DocumentItem } from '@/types'
@@ -46,6 +47,12 @@ watch(() => library.revision, async () => {
     await router.push('/documents')
   }
 })
+
+/** Implemented tools that work on a single PDF. */
+const toolsForDocument = computed(() =>
+  ['edit-pdf', 'annotate-pdf', 'merge-pdf', 'split-pdf', 'organize-pages', 'rotate-pages', 'extract-pages', 'delete-pages', 'compress-pdf']
+    .filter((slug) => library.tools.find((tool) => tool.slug === slug)?.status === 'available'),
+)
 
 const folderPath = computed(() => library.pathOf(document.value?.folder_id ?? null))
 const backTo = computed(() => (document.value?.folder_id ? { path: '/documents', query: { folder: document.value.folder_id } } : '/documents'))
@@ -88,6 +95,7 @@ const backTo = computed(() => (document.value?.folder_id ? { path: '/documents',
             :aria-pressed="document.is_favorite"
             @click="actions.toggleFavorite(document)"
           />
+          <AppButton v-if="document.kind === 'pdf' && !document.pdf.encrypted" :to="`/edit/${document.id}`" size="sm" :icon="PenLine">{{ t('editor.edit') }}</AppButton>
           <AppButton class="hidden sm:inline-flex" variant="secondary" size="sm" :icon="Download" @click="actions.download(document)">{{ t('documents.actions.download') }}</AppButton>
           <AppButton class="sm:hidden" variant="ghost" size="sm" icon-only :icon="Download" :label="t('documents.actions.download')" @click="actions.download(document)" />
         </template>
@@ -143,10 +151,17 @@ const backTo = computed(() => (document.value?.folder_id ? { path: '/documents',
             </div>
           </div>
 
-          <div class="mt-6 rounded-lg border border-dashed border-line-strong p-3.5">
-            <p class="text-[13px] font-semibold">{{ t('viewer.openWith') }}</p>
-            <p class="mt-1 text-xs text-ink-muted">{{ t('viewer.editorSoon') }}</p>
-            <RouterLink to="/tools" class="mt-2 inline-block text-[13px] font-medium text-primary-600 hover:text-primary-700">{{ t('nav.tools') }} →</RouterLink>
+          <div v-if="!document.deleted_at && document.kind === 'pdf'" class="mt-6">
+            <h3 class="text-[13px] font-semibold">{{ t('viewer.openWith') }}</h3>
+            <ul class="mt-2 space-y-0.5">
+              <li v-for="slug in toolsForDocument" :key="slug">
+                <RouterLink :to="{ path: `/tools/${slug}`, query: { document: document.id } }" class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] hover:bg-canvas">
+                  <component :is="TOOL_ICONS[slug]" :size="15" class="text-primary-600" />
+                  {{ t(`tools.${slug}.name`) }}
+                </RouterLink>
+              </li>
+            </ul>
+            <p class="mt-2 text-xs text-ink-subtle">{{ t('viewer.editorSoon') }}</p>
           </div>
         </aside>
       </div>

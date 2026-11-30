@@ -132,3 +132,37 @@ export interface DocumentFilters {
   page?: number
   per_page?: number
 }
+
+export type ToolSlug = 'merge-pdf' | 'split-pdf' | 'organize-pages' | 'rotate-pages' | 'delete-pages' | 'extract-pages' | 'compress-pdf'
+
+export interface ProcessingTask {
+  id: string
+  tool: string
+  status: ProcessingStatus
+  progress: number
+  options: Record<string, unknown>
+  result: {
+    original_bytes?: number
+    output_bytes?: number
+    reduction_percent?: number
+    already_optimized?: boolean
+    parts?: number
+    pages?: number
+    [key: string]: unknown
+  }
+  error_code: string | null
+  error_message: string | null
+  inputs: { id: string; name: string; kind: DocumentKind; page_count: number | null; deleted: boolean }[]
+  outputs: DocumentItem[]
+  download_url: string | null
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+}
+
+export interface OrganizePage {
+  document_id?: string
+  page?: number
+  blank?: boolean
+  rotate?: number
+}

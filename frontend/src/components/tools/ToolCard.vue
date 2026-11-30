@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import { Star } from 'lucide-vue-next'
 import { CATEGORY_META, TOOL_ICONS } from '@/data/tools'
 import { useLibraryStore } from '@/stores/library'
@@ -29,6 +30,7 @@ const hint = computed(() =>
     :aria-disabled="!available || undefined"
     :title="hint || undefined"
   >
+    <RouterLink v-if="available" :to="`/tools/${tool.slug}`" class="absolute inset-0 z-[1] rounded-lg" :aria-label="t(`tools.${tool.slug}.name`)" />
     <span class="grid size-10 shrink-0 place-items-center rounded-md" :class="[CATEGORY_META[tool.category].chip, !available && 'opacity-60 grayscale-[35%]']">
       <component :is="TOOL_ICONS[tool.slug]" :size="19" aria-hidden="true" />
     </span>

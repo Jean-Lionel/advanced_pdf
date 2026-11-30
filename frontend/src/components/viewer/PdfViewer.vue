@@ -1,26 +1,14 @@
 <script setup lang="ts">
 import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import * as pdfjs from 'pdfjs-dist'
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
-import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import {
   ChevronLeft, ChevronRight, FileWarning, KeyRound, LoaderCircle, Maximize, Minimize,
   MoveHorizontal, PanelLeft, Scan, ZoomIn, ZoomOut,
 } from 'lucide-vue-next'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppInput from '@/components/ui/AppInput.vue'
-
-pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
-
-// Runtime assets copied to public/pdfjs by scripts/copy-pdfjs-assets.mjs.
-const ASSETS = {
-  standardFontDataUrl: '/pdfjs/standard_fonts/',
-  cMapUrl: '/pdfjs/cmaps/',
-  cMapPacked: true,
-  wasmUrl: '/pdfjs/wasm/',
-  iccUrl: '/pdfjs/iccs/',
-}
+import { PDFJS_ASSETS, pdfjs } from '@/lib/pdfjs'
 
 const props = defineProps<{ url: string }>()
 const emit = defineEmits<{ loaded: [pages: number] }>()
@@ -61,7 +49,7 @@ const percent = computed(() => Math.round(scale.value * 100))
 async function open(withPassword?: string) {
   await destroy()
   state.value = 'loading'
-  loadingTask = pdfjs.getDocument({ url: props.url, withCredentials: true, password: withPassword, ...ASSETS })
+  loadingTask = pdfjs.getDocument({ url: props.url, withCredentials: true, password: withPassword, ...PDFJS_ASSETS })
   try {
     const doc = await loadingTask.promise
     pdf.value = markRaw(doc)

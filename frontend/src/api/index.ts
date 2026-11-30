@@ -6,6 +6,7 @@ import type {
   DocumentItem,
   Folder,
   Paginated,
+  ProcessingTask,
   Tag,
   Tool,
   ToolCategory,
@@ -132,5 +133,71 @@ export const toolsApi = {
 export const dashboardApi = {
   async get() {
     return (await http.get<DashboardData>('/dashboard')).data
+  },
+}
+
+const PDF_ENDPOINTS: Record<string, string> = {
+  'merge-pdf': '/pdf/merge',
+  'split-pdf': '/pdf/split',
+  'organize-pages': '/pdf/organize',
+  'compress-pdf': '/pdf/compress',
+  'rotate-pages': '/pdf/rotate-pages',
+  'delete-pages': '/pdf/delete-pages',
+  'extract-pages': '/pdf/extract-pages',
+  'pdf-to-word': '/pdf/pdf-to-word',
+  'pdf-to-excel': '/pdf/pdf-to-excel',
+  'pdf-to-powerpoint': '/pdf/pdf-to-powerpoint',
+  'pdf-to-jpg': '/pdf/pdf-to-jpg',
+  'pdf-to-png': '/pdf/pdf-to-png',
+  'pdf-to-text': '/pdf/pdf-to-text',
+  'word-to-pdf': '/pdf/word-to-pdf',
+  'excel-to-pdf': '/pdf/excel-to-pdf',
+  'powerpoint-to-pdf': '/pdf/powerpoint-to-pdf',
+  'image-to-pdf': '/pdf/image-to-pdf',
+  'html-to-pdf': '/pdf/html-to-pdf',
+  'ocr-pdf': '/pdf/ocr-pdf',
+}
+
+export const processingApi = {
+  /** Starts a tool; the server answers 202 with the queued task. */
+  async start(tool: string, payload: Record<string, unknown>) {
+    return (await http.post<Data<ProcessingTask>>(PDF_ENDPOINTS[tool]!, payload)).data.data
+  },
+  async get(id: string) {
+    return (await http.get<Data<ProcessingTask>>(`/processing/${id}`)).data.data
+  },
+  async list(params: { status?: string; tool?: string; page?: number; per_page?: number } = {}) {
+    return (await http.get<Paginated<ProcessingTask>>('/processing', { params })).data
+  },
+  async cancel(id: string) {
+    return (await http.post<Data<ProcessingTask>>(`/processing/${id}/cancel`)).data.data
+  },
+  async retry(id: string) {
+    return (await http.post<Data<ProcessingTask>>(`/processing/${id}/retry`)).data.data
+  },
+}
+
+/** PDF editor: autosaved drafts and saving the overlay exported by the browser. */
+export const editorApi = {
+  async getDraft(documentId: string) {
+    return (await http.get<{ data: { state: unknown; updated_at: string } | null }>(`/documents/${documentId}/draft`)).data.data
+  },
+  async saveDraft(documentId: string, state: unknown) {
+    await http.put(`/documents/${documentId}/draft`, { state })
+  },
+  async deleteDraft(documentId: string) {
+    await http.delete(`/documents/${documentId}/draft`)
+  },
+  async save(documentId: string, overlay: Uint8Array, mode: 'replace' | 'copy', objects: number, onProgress: (percent: number) => void) {
+    const form = new FormData()
+    form.append('document_id', documentId)
+    form.append('mode', mode)
+    form.append('objects', String(objects))
+    form.append('overlay', new Blob([overlay as BlobPart], { type: 'application/pdf' }), 'overlay.pdf')
+    return (
+      await http.post<{ data: ProcessingTask }>('/pdf/edit', form, {
+        onUploadProgress: (e) => onProgress(e.total ? Math.round((e.loaded / e.total) * 100) : 0),
+      })
+    ).data.data
   },
 }

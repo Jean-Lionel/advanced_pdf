@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Download, Eye, FolderInput, Link2, MoreVertical, Pencil, RotateCcw, Star, StarOff, Tag, Trash2 } from 'lucide-vue-next'
+import { Download, Eye, PenLine, FolderInput, Link2, MoreVertical, Pencil, RotateCcw, Star, StarOff, Tag, Trash2 } from 'lucide-vue-next'
 import AppMenu from '@/components/ui/AppMenu.vue'
 import AppMenuItem from '@/components/ui/AppMenuItem.vue'
 import MenuDivider from '@/components/ui/MenuDivider.vue'
@@ -36,6 +36,7 @@ const actions = useDocumentActions()
     </template>
     <template v-else>
       <AppMenuItem v-if="!hideOpen" :icon="Eye" @select="router.push(`/documents/${document.id}`)">{{ t('documents.actions.open') }}</AppMenuItem>
+      <AppMenuItem v-if="document.kind === 'pdf'" :icon="PenLine" @select="router.push(`/edit/${document.id}`)">{{ t('editor.edit') }}</AppMenuItem>
       <AppMenuItem :icon="Download" @select="actions.download(document)">{{ t('documents.actions.download') }}</AppMenuItem>
       <AppMenuItem :icon="Link2" @select="actions.copyLink(document)">{{ t('documents.actions.copyLink') }}</AppMenuItem>
       <MenuDivider />

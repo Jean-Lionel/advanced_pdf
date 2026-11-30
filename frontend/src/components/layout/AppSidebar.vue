@@ -25,7 +25,7 @@ const main = computed(() => [
   { to: '/recent', label: t('nav.recent'), icon: Clock },
   { to: '/favorites', label: t('nav.favorites'), icon: Star },
   { to: '/shared', label: t('nav.shared'), icon: Share2, soon: true },
-  { to: '/history', label: t('nav.history'), icon: History, soon: true },
+  { to: '/history', label: t('nav.history'), icon: History },
   { to: '/workflows', label: t('nav.workflows'), icon: Workflow, soon: true },
   { to: '/trash', label: t('nav.trash'), icon: Trash2 },
 ])
