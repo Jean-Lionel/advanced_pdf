@@ -27,6 +27,8 @@ return [
         'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip', 'application/octet-stream'],
         'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/octet-stream'],
         'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip', 'application/octet-stream'],
+        'html' => ['text/html', 'text/plain'],
+        'htm' => ['text/html', 'text/plain'],
     ],
 
     /*
@@ -54,12 +56,16 @@ return [
 
     'process_timeout' => (int) env('PDF_PROCESS_TIMEOUT', 120),
 
+    'ocr_languages' => array_values(array_filter(array_map('trim', explode(',', (string) env('PDF_OCR_LANGUAGES', 'eng,fra,swa'))))),
+
     /*
     | External processing binaries. See `php artisan pdf:doctor`.
     */
     'binaries' => [
         'pdfinfo' => env('PDF_BIN_PDFINFO', 'pdfinfo'),
         'pdftoppm' => env('PDF_BIN_PDFTOPPM', 'pdftoppm'),
+        'pdftotext' => env('PDF_BIN_PDFTOTEXT', 'pdftotext'),
+        'tesseract' => env('PDF_BIN_TESSERACT', 'tesseract'),
         'qpdf' => env('PDF_BIN_QPDF', 'qpdf'),
         'ghostscript' => env('PDF_BIN_GHOSTSCRIPT', 'gs'),
         'libreoffice' => env('PDF_BIN_LIBREOFFICE', 'soffice'),

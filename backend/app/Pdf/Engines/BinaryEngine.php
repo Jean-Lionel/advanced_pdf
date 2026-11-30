@@ -65,7 +65,7 @@ abstract class BinaryEngine
      *
      * @throws EngineException when the command exits with a non-zero status
      */
-    protected function run(array $arguments, ?string $workingDirectory = null, ?int $timeout = null, ?string $binary = null): ProcessResult
+    protected function run(array $arguments, ?string $workingDirectory = null, ?int $timeout = null, ?string $binary = null, ?array $environment = null): ProcessResult
     {
         if (! $this->isAvailable()) {
             throw new EngineUnavailableException($this->name());
@@ -75,6 +75,9 @@ abstract class BinaryEngine
 
         if ($workingDirectory !== null) {
             $process = $process->path($workingDirectory);
+        }
+        if ($environment !== null) {
+            $process = $process->env($environment);
         }
 
         $result = $process->run([$binary ?? $this->binary(), ...$arguments]);

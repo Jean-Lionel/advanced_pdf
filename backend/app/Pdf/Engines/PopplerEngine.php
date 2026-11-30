@@ -85,6 +85,34 @@ class PopplerEngine extends BinaryEngine
         ], timeout: 60, binary: $this->pdftoppmBinary());
     }
 
+    /** @return list<string> Files produced in page order. */
+    public function renderPages(string $path, string $outputPrefix, string $format, int $dpi = 150): array
+    {
+        $args = ['-r', (string) max(72, min(300, $dpi))];
+        $binary = $this->pdftoppmBinary();
+        if ($format === 'jpg') {
+            $args[] = '-jpeg';
+            $args[] = '-jpegopt';
+            $args[] = 'quality=88';
+        } else {
+            $args[] = '-png';
+        }
+        $args[] = $path;
+        $args[] = $outputPrefix;
+        $this->run($args, timeout: max(120, (int) config('pdf.process_timeout')), binary: $binary);
+
+        $files = glob($outputPrefix.'-*.' . ($format === 'jpg' ? 'jpg' : 'png')) ?: [];
+        natsort($files);
+
+        return array_values($files);
+    }
+
+    public function extractText(string $path, string $outputPath): void
+    {
+        $binary = (string) config('pdf.binaries.pdftotext');
+        $this->run(['-layout', '-enc', 'UTF-8', $path, $outputPath], timeout: max(120, (int) config('pdf.process_timeout')), binary: $binary);
+    }
+
     private function pdftoppmBinary(): string
     {
         return (string) config('pdf.binaries.pdftoppm');

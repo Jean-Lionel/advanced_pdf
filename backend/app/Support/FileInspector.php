@@ -33,6 +33,7 @@ class FileInspector
         return match ($extension) {
             'pdf' => str_contains($head, '%PDF-'),
             'docx', 'xlsx', 'pptx' => str_starts_with($head, "PK\x03\x04"),
+            'html', 'htm' => str_contains(strtolower($head), '<html') || str_contains(strtolower($head), '<!doctype html'),
             'png', 'jpg', 'jpeg', 'webp', 'tif', 'tiff' => @getimagesize($file->getRealPath()) !== false,
             default => false,
         };
