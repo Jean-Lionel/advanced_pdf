@@ -197,7 +197,11 @@ class DocumentManagementTest extends TestCase
         $response = $this->actingAs($user)->getJson('/api/tools')->assertOk();
 
         $this->assertCount(count(config('tools.tools')), $response->json('tools'));
-        $this->assertSame(['coming_soon'], array_values(array_unique(array_column($response->json('tools'), 'status'))));
+        // Only implemented tools are offered; everything else is shown as coming soon.
+        foreach ($response->json('tools') as $tool) {
+            $implemented = config("tools.tools.{$tool['slug']}.implemented");
+            $this->assertContains($tool['status'], $implemented ? ['available', 'unavailable'] : ['coming_soon'], $tool['slug']);
+        }
 
         $this->postJson('/api/tools/merge-pdf/favorite')->assertJsonPath('is_favorite', true);
         $this->getJson('/api/tools')->assertJsonPath('favorites', ['merge-pdf']);
