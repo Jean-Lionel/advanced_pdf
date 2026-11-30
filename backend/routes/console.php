@@ -6,3 +6,4 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('documents:purge-trash')->dailyAt('03:00');
 Schedule::command('auth:clear-resets')->everySixHours();
 Schedule::command('queue:prune-failed --hours=168')->daily();
+Schedule::command('processing:prune')->hourly();

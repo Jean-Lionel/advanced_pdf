@@ -3,7 +3,11 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
+use App\Http\Controllers\Api\DocumentDraftController;
+use App\Http\Controllers\Api\DocumentVersionController;
 use App\Http\Controllers\Api\FolderController;
+use App\Http\Controllers\Api\PdfToolController;
+use App\Http\Controllers\Api\ProcessingController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\ToolController;
@@ -62,6 +66,14 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('documents/{document}/favorite', [DocumentController::class, 'toggleFavorite']);
     Route::put('documents/{document}/tags', [DocumentController::class, 'syncTags']);
 
+    // Editor autosave and version history
+    Route::get('documents/{document}/draft', [DocumentDraftController::class, 'show']);
+    Route::put('documents/{document}/draft', [DocumentDraftController::class, 'update']);
+    Route::delete('documents/{document}/draft', [DocumentDraftController::class, 'destroy']);
+    Route::get('documents/{document}/versions', [DocumentVersionController::class, 'index']);
+    Route::get('documents/{document}/versions/{version}/download', [DocumentVersionController::class, 'download'])->name('documents.versions.download');
+    Route::post('documents/{document}/versions/{version}/restore', [DocumentVersionController::class, 'restore']);
+
     // Folders & tags
     Route::get('folders', [FolderController::class, 'index']);
     Route::post('folders', [FolderController::class, 'store']);
@@ -70,4 +82,27 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::get('tags', [TagController::class, 'index']);
     Route::delete('tags/{tag}', [TagController::class, 'destroy']);
+
+    // PDF tools: each call queues a processing task (202 Accepted).
+    Route::prefix('pdf')->middleware('throttle:pdf-tools')->group(function () {
+        Route::post('merge', [PdfToolController::class, 'merge']);
+        Route::post('split', [PdfToolController::class, 'split']);
+        Route::post('organize', [PdfToolController::class, 'organize']);
+        Route::post('compress', [PdfToolController::class, 'compress']);
+        Route::post('edit', [PdfToolController::class, 'edit']);
+        foreach ([
+            'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-jpg', 'pdf-to-png', 'pdf-to-text',
+            'word-to-pdf', 'excel-to-pdf', 'powerpoint-to-pdf', 'image-to-pdf', 'html-to-pdf', 'ocr-pdf',
+        ] as $conversion) {
+            Route::post($conversion, [PdfToolController::class, 'convert'])->defaults('tool', $conversion);
+        }
+        Route::post('{tool}', [PdfToolController::class, 'pages'])->whereIn('tool', ['rotate-pages', 'delete-pages', 'extract-pages']);
+    });
+
+    // Processing tasks
+    Route::get('processing', [ProcessingController::class, 'index']);
+    Route::get('processing/{task}', [ProcessingController::class, 'show']);
+    Route::post('processing/{task}/cancel', [ProcessingController::class, 'cancel']);
+    Route::post('processing/{task}/retry', [ProcessingController::class, 'retry'])->middleware('throttle:pdf-tools');
+    Route::get('processing/{task}/download', [ProcessingController::class, 'download'])->name('processing.download');
 });

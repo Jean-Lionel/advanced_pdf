@@ -36,7 +36,8 @@ class DocumentResource extends JsonResource
             'thumbnail_url' => $this->thumbnail_path
                 ? route('documents.thumbnail', ['document' => $this->id, 'v' => $this->updated_at?->timestamp], false)
                 : null,
-            'file_url' => route('documents.file', $this->id, false),
+            // Versioned so viewers reload the file after an in-place edit.
+            'file_url' => route('documents.file', ['document' => $this->id, 'v' => substr($this->checksum_sha256, 0, 12)], false),
             'download_url' => route('documents.download', $this->id, false),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

@@ -105,9 +105,14 @@ class User extends Authenticatable
         return min($plan, (int) config('pdf.upload_max_bytes'));
     }
 
-    /** Bytes used by documents, including the trash (trashed files still occupy storage). */
+    /** Bytes used by documents and their previous versions, including the trash. */
     public function storageUsedBytes(): int
     {
-        return (int) $this->documents()->withTrashed()->sum('size_bytes');
+        $documents = (int) $this->documents()->withTrashed()->sum('size_bytes');
+        $versions = (int) DocumentVersion::query()
+            ->whereIn('document_id', $this->documents()->withTrashed()->select('id'))
+            ->sum('size_bytes');
+
+        return $documents + $versions;
     }
 }

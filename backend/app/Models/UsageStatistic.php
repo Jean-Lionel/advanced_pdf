@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UsageStatistic extends Model
 {
-    protected $fillable = ['date', 'tool', 'tasks_count', 'input_bytes', 'output_bytes'];
+    protected $fillable = ['user_id', 'date', 'tool', 'tasks_count', 'input_bytes', 'output_bytes'];
 
     protected function casts(): array
     {

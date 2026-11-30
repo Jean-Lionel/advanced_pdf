@@ -6,4 +6,5 @@ return [
     'must_be_trashed' => 'Placez le document dans la corbeille avant de le supprimer définitivement.',
     'folder_exists' => 'Un dossier portant ce nom existe déjà ici.',
     'folder_cycle' => 'Un dossier ne peut pas être déplacé dans lui-même.',
+    'draft_too_large' => 'Le brouillon est trop volumineux. Enregistrez votre travail pour le conserver.',
 ];
