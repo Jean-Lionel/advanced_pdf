@@ -141,6 +141,7 @@ const en: typeof fr = {
     other: 'Other',
   },
   auth: {
+    loginEyebrow: 'Secure workspace',
     loginTitle: 'Sign in',
     loginSubtitle: 'Get back to your documents.',
     registerTitle: 'Create an account',

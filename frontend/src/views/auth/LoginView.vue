@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { LockKeyhole } from 'lucide-vue-next'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import { toApiError } from '@/api/http'
@@ -38,29 +39,38 @@ async function submit() {
 </script>
 
 <template>
-  <div>
-    <h1 class="page-title">{{ t('auth.loginTitle') }}</h1>
-    <p class="mt-1.5 text-ink-muted">{{ t('auth.loginSubtitle') }}</p>
-
-    <form class="mt-8 space-y-4" novalidate @submit.prevent="submit">
-      <p v-if="message" class="rounded-md bg-danger-50 px-3 py-2.5 text-[13px] text-red-700" role="alert">{{ message }}</p>
-      <AppInput v-model="form.email" :label="t('auth.email')" type="email" autocomplete="email" required autofocus :error="errors.email" />
-      <div>
-        <AppInput v-model="form.password" :label="t('auth.password')" type="password" autocomplete="current-password" required :error="errors.password" />
-        <div class="mt-2.5 flex items-center justify-between">
-          <label class="inline-flex items-center gap-2 text-[13px] text-ink-muted">
-            <input v-model="form.remember" type="checkbox" class="size-4 rounded border-line-strong accent-primary-600" />
-            {{ t('auth.remember') }}
-          </label>
-          <RouterLink to="/forgot-password" class="text-[13px] font-medium text-primary-600 hover:text-primary-700">{{ t('auth.forgot') }}</RouterLink>
-        </div>
+  <div class="space-y-5">
+    <section class="rounded-2xl border border-line bg-surface p-6 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.32)] sm:p-8" aria-labelledby="login-title">
+      <div class="mb-6 flex items-center gap-3">
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-600">
+          <LockKeyhole :size="18" aria-hidden="true" />
+        </span>
+        <span class="text-xs font-semibold uppercase tracking-[0.12em] text-primary-700">{{ t('auth.loginEyebrow') }}</span>
       </div>
-      <AppButton type="submit" size="lg" block :loading="loading">{{ t('auth.submitLogin') }}</AppButton>
-    </form>
 
-    <p class="mt-6 text-center text-[13px] text-ink-muted">
+      <h1 id="login-title" class="page-title text-[28px]">{{ t('auth.loginTitle') }}</h1>
+      <p class="mt-2 text-sm leading-6 text-ink-muted">{{ t('auth.loginSubtitle') }}</p>
+
+      <form class="mt-7 space-y-5" novalidate @submit.prevent="submit">
+        <p v-if="message" class="rounded-lg border border-danger/15 bg-danger-50 px-3.5 py-3 text-[13px] text-red-700" role="alert">{{ message }}</p>
+        <AppInput v-model="form.email" :label="t('auth.email')" type="email" autocomplete="email" required autofocus :error="errors.email" />
+        <div>
+          <AppInput v-model="form.password" :label="t('auth.password')" type="password" autocomplete="current-password" required :error="errors.password" />
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <label class="inline-flex items-center gap-2 text-[13px] text-ink-muted">
+              <input v-model="form.remember" type="checkbox" class="size-4 rounded border-line-strong accent-primary-600" />
+              {{ t('auth.remember') }}
+            </label>
+            <RouterLink to="/forgot-password" class="text-[13px] font-semibold text-primary-600 transition hover:text-primary-700">{{ t('auth.forgot') }}</RouterLink>
+          </div>
+        </div>
+        <AppButton type="submit" size="lg" block :loading="loading">{{ t('auth.submitLogin') }}</AppButton>
+      </form>
+    </section>
+
+    <p class="text-center text-[13px] text-ink-muted">
       {{ t('auth.noAccount') }}
-      <RouterLink to="/register" class="font-medium text-primary-600 hover:text-primary-700">{{ t('auth.signUp') }}</RouterLink>
+      <RouterLink to="/register" class="font-semibold text-primary-600 transition hover:text-primary-700">{{ t('auth.signUp') }}</RouterLink>
     </p>
   </div>
 </template>

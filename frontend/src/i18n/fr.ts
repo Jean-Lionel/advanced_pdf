@@ -139,6 +139,7 @@ export default {
     other: 'Autre',
   },
   auth: {
+    loginEyebrow: 'Espace sécurisé',
     loginTitle: 'Connexion',
     loginSubtitle: 'Retrouvez vos documents.',
     registerTitle: 'Créer un compte',
