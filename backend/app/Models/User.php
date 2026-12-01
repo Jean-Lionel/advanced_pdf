@@ -83,6 +83,16 @@ class User extends Authenticatable
         return $this->hasMany(PdfProcessingTask::class);
     }
 
+    public function signatures(): HasMany
+    {
+        return $this->hasMany(Signature::class);
+    }
+
+    public function workflows(): HasMany
+    {
+        return $this->hasMany(Workflow::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

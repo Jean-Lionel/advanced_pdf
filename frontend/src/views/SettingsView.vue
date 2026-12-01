@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { HardDrive, KeyRound, Sparkles, UserRound } from 'lucide-vue-next'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppInput from '@/components/ui/AppInput.vue'
+import SignatureManager from '@/components/settings/SignatureManager.vue'
 import { profileApi } from '@/api'
 import { toApiError } from '@/api/http'
 import { useFormat } from '@/composables/useFormat'
@@ -143,6 +144,8 @@ async function savePassword() {
         </div>
       </form>
     </section>
+
+    <SignatureManager />
 
     <!-- Plan -->
     <section v-if="auth.user" class="card mt-6">

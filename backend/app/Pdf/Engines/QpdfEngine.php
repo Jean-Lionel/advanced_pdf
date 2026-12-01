@@ -3,6 +3,7 @@
 namespace App\Pdf\Engines;
 
 use Illuminate\Support\Facades\Process;
+use RuntimeException;
 
 /**
  * qpdf: lossless page-level operations (select, reorder, rotate, merge, split) and stream optimisation.
@@ -26,6 +27,31 @@ class QpdfEngine extends BinaryEngine
     public function requiresPassword(string $path): bool
     {
         return Process::timeout(30)->run([$this->binary(), '--requires-password', $path])->exitCode() === 0;
+    }
+
+    public function protect(string $input, string $output, string $userPassword, string $ownerPassword, string $workDir): void
+    {
+        $this->runJob([
+            'inputFile' => $input,
+            'outputFile' => $output,
+            'encrypt' => [
+                'userPassword' => $userPassword,
+                'ownerPassword' => $ownerPassword,
+                '256bit' => (object) [],
+            ],
+            'warningExit0' => '',
+        ], $workDir);
+    }
+
+    public function unlock(string $input, string $output, string $password, string $workDir): void
+    {
+        $this->runJob([
+            'inputFile' => $input,
+            'outputFile' => $output,
+            'password' => $password,
+            'decrypt' => '',
+            'warningExit0' => '',
+        ], $workDir);
     }
 
     public function pageCount(string $path): int
@@ -83,14 +109,27 @@ class QpdfEngine extends BinaryEngine
     }
 
     /** Lossless optimisation: object streams + maximum Flate compression. */
-    public function optimize(string $input, string $output): void
+    public function optimize(string $input, string $output, bool $linearize = false): void
     {
-        $this->run([
+        $args = [
             '--warning-exit-0', $input,
-            '--object-streams=generate', '--compress-streams=y', '--recompress-flate', '--compression-level=9',
+            '--compress-streams=y', '--recompress-flate', '--compression-level=9',
             '--remove-unreferenced-resources=auto',
-            $output,
-        ]);
+        ];
+        if ($linearize) {
+            $args[] = '--linearize';
+        } else {
+            $args[] = '--object-streams=generate';
+        }
+        $args[] = $output;
+
+        $this->run($args);
+    }
+
+    /** Rewrites a damaged PDF, allowing qpdf to reconstruct its cross-reference data. */
+    public function repair(string $input, string $output): void
+    {
+        $this->run(['--warning-exit-0', $input, $output], timeout: 600);
     }
 
     /**
@@ -124,5 +163,28 @@ class QpdfEngine extends BinaryEngine
         }
 
         return $args;
+    }
+
+    /** Passwords stay out of process arguments and are removed from the private task directory after use. */
+    private function runJob(array $job, string $workDir): void
+    {
+        $path = $workDir.DIRECTORY_SEPARATOR.'qpdf-job-'.bin2hex(random_bytes(8)).'.json';
+        $json = json_encode($job, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        $written = file_put_contents($path, $json, LOCK_EX);
+
+        if ($written !== strlen($json)) {
+            @unlink($path);
+            throw new RuntimeException('Unable to write the temporary qpdf job file.');
+        }
+
+        @chmod($path, 0600);
+
+        try {
+            $this->run(['--job-json-file='.$path], timeout: 600);
+        } finally {
+            if (! unlink($path) && file_exists($path)) {
+                throw new RuntimeException('Unable to remove the temporary qpdf job file.');
+            }
+        }
     }
 }

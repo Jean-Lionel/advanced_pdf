@@ -8,6 +8,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     guest?: boolean
     title?: string
+    admin?: boolean
   }
 }
 
@@ -39,7 +40,8 @@ const router = createRouter({
         { path: 'edit/:id', name: 'editor', component: () => import('@/views/EditorView.vue'), props: true, meta: { title: 'editor.title' } },
         { path: 'shared', name: 'shared', component: () => import('@/views/ComingSoonView.vue'), props: { feature: 'shared' }, meta: { title: 'nav.shared' } },
         { path: 'history', name: 'history', component: () => import('@/views/HistoryView.vue'), meta: { title: 'nav.history' } },
-        { path: 'workflows', name: 'workflows', component: () => import('@/views/ComingSoonView.vue'), props: { feature: 'workflows' }, meta: { title: 'nav.workflows' } },
+        { path: 'workflows', name: 'workflows', component: () => import('@/views/WorkflowsView.vue'), meta: { title: 'nav.workflows' } },
+        { path: 'admin', name: 'admin', component: () => import('@/views/AdminView.vue'), meta: { title: 'nav.admin', admin: true } },
         { path: 'settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { title: 'nav.settings' } },
         { path: ':pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
       ],
@@ -56,6 +58,9 @@ router.beforeEach(async (to) => {
     return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} }
   }
   if (guestOnly && auth.isAuthenticated) {
+    return { name: 'dashboard' }
+  }
+  if (to.matched.some((record) => record.meta.admin) && auth.user?.role !== 'admin') {
     return { name: 'dashboard' }
   }
 })

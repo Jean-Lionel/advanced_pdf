@@ -6,11 +6,14 @@ import type {
   DocumentItem,
   Folder,
   Paginated,
+  PlanTier,
   ProcessingTask,
+  SavedSignature,
   Tag,
   Tool,
   ToolCategory,
   User,
+  Workflow,
 } from '@/types'
 
 type Data<T> = { data: T }
@@ -64,6 +67,9 @@ export const documentsApi = {
   },
   async get(id: string) {
     return (await http.get<Data<DocumentItem>>(`/documents/${id}`)).data.data
+  },
+  async content(id: string) {
+    return (await http.get<ArrayBuffer>(`/documents/${id}/file`, { responseType: 'arraybuffer' })).data
   },
   async upload(file: File, folderId: string | null, onProgress: (e: AxiosProgressEvent) => void, signal?: AbortSignal) {
     const form = new FormData()
@@ -121,6 +127,30 @@ export const tagsApi = {
   },
 }
 
+export const signaturesApi = {
+  async list() {
+    return (await http.get<Data<SavedSignature[]>>('/signatures')).data.data
+  },
+  async create(payload: { name: string; type: SavedSignature['type']; font?: string; image: File; is_default?: boolean }) {
+    const form = new FormData()
+    form.append('name', payload.name)
+    form.append('type', payload.type)
+    if (payload.font) form.append('font', payload.font)
+    if (payload.is_default) form.append('is_default', '1')
+    form.append('image', payload.image)
+    return (await http.post<Data<SavedSignature>>('/signatures', form)).data.data
+  },
+  async setDefault(id: string) {
+    return (await http.put<Data<SavedSignature>>(`/signatures/${id}/default`)).data.data
+  },
+  async delete(id: string) {
+    await http.delete(`/signatures/${id}`)
+  },
+  async image(id: string) {
+    return (await http.get<Blob>(`/signatures/${id}/image`, { responseType: 'blob' })).data
+  },
+}
+
 export const toolsApi = {
   async list() {
     return (await http.get<{ categories: ToolCategory[]; tools: Tool[]; favorites: string[] }>('/tools')).data
@@ -141,6 +171,8 @@ const PDF_ENDPOINTS: Record<string, string> = {
   'split-pdf': '/pdf/split',
   'organize-pages': '/pdf/organize',
   'compress-pdf': '/pdf/compress',
+  'optimize-pdf': '/pdf/optimize',
+  'repair-pdf': '/pdf/repair',
   'rotate-pages': '/pdf/rotate-pages',
   'delete-pages': '/pdf/delete-pages',
   'extract-pages': '/pdf/extract-pages',
@@ -150,17 +182,33 @@ const PDF_ENDPOINTS: Record<string, string> = {
   'pdf-to-jpg': '/pdf/pdf-to-jpg',
   'pdf-to-png': '/pdf/pdf-to-png',
   'pdf-to-text': '/pdf/pdf-to-text',
+  'extract-text': '/pdf/extract-text',
+  'extract-images': '/pdf/extract-images',
+  'grayscale-pdf': '/pdf/grayscale-pdf',
   'word-to-pdf': '/pdf/word-to-pdf',
   'excel-to-pdf': '/pdf/excel-to-pdf',
   'powerpoint-to-pdf': '/pdf/powerpoint-to-pdf',
   'image-to-pdf': '/pdf/image-to-pdf',
   'html-to-pdf': '/pdf/html-to-pdf',
   'ocr-pdf': '/pdf/ocr-pdf',
+  'protect-pdf': '/pdf/protect-pdf',
+  'unlock-pdf': '/pdf/unlock-pdf',
+  'add-watermark': '/pdf/add-watermark',
 }
 
 export const processingApi = {
   /** Starts a tool; the server answers 202 with the queued task. */
   async start(tool: string, payload: Record<string, unknown>) {
+    if (tool === 'add-watermark') {
+      const overlay = payload.overlay
+      if (!(overlay instanceof File)) {
+        throw new TypeError('The watermark tool requires a generated overlay PDF.')
+      }
+      const form = new FormData()
+      form.append('document_id', String(payload.document_id ?? ''))
+      form.append('overlay', overlay)
+      return (await http.post<Data<ProcessingTask>>(PDF_ENDPOINTS[tool]!, form)).data.data
+    }
     return (await http.post<Data<ProcessingTask>>(PDF_ENDPOINTS[tool]!, payload)).data.data
   },
   async get(id: string) {
@@ -174,6 +222,40 @@ export const processingApi = {
   },
   async retry(id: string) {
     return (await http.post<Data<ProcessingTask>>(`/processing/${id}/retry`)).data.data
+  },
+  async batch(tool: string, documentIds: string[]) {
+    return (await http.post<Data<ProcessingTask[]>>('/processing/batch', { tool, document_ids: documentIds })).data.data
+  },
+}
+
+export const workflowsApi = {
+  async list() {
+    return (await http.get<Data<Workflow[]>>('/workflows')).data.data
+  },
+  async save(payload: { id?: string; name: string; description: string; is_active: boolean; steps: { tool: string }[] }) {
+    const body = { name: payload.name, description: payload.description || null, is_active: payload.is_active, steps: payload.steps }
+    const response = payload.id
+      ? await http.put<Data<Workflow>>(`/workflows/${payload.id}`, body)
+      : await http.post<Data<Workflow>>('/workflows', body)
+    return response.data.data
+  },
+  async delete(id: string) {
+    await http.delete(`/workflows/${id}`)
+  },
+  async runStep(workflowId: string, position: number, documentId: string) {
+    return (await http.post<Data<ProcessingTask>>(`/workflows/${workflowId}/steps/${position}/run`, { document_id: documentId })).data.data
+  },
+}
+
+export const adminApi = {
+  async get(params: { q?: string; page?: number } = {}): Promise<{
+    stats: { users: number; documents: number; tasks: number; failed_tasks: number }
+    users: Paginated<User>
+  }> {
+    return (await http.get('/admin', { params })).data
+  },
+  async updateUser(id: number, payload: { role?: User['role']; plan?: PlanTier }) {
+    return (await http.patch<Data<User>>(`/admin/users/${id}`, payload)).data.data
   },
 }
 

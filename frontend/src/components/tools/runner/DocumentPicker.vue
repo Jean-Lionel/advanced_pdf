@@ -15,8 +15,8 @@ import type { DocumentItem, DocumentKind } from '@/types'
  * Pick documents from "My documents" or upload new ones from the computer.
  */
 const props = withDefaults(
-  defineProps<{ open: boolean; multiple?: boolean; kinds?: DocumentKind[]; title?: string }>(),
-  { multiple: false, kinds: () => ['pdf'] },
+  defineProps<{ open: boolean; multiple?: boolean; kinds?: DocumentKind[]; title?: string; allowLocked?: boolean; allowFailed?: boolean }>(),
+  { multiple: false, kinds: () => ['pdf'], allowLocked: false, allowFailed: false },
 )
 const emit = defineEmits<{ close: []; select: [documents: DocumentItem[]] }>()
 
@@ -76,8 +76,12 @@ function isLocked(doc: DocumentItem) {
   return doc.kind === 'pdf' && doc.pdf.encrypted && !doc.page_count
 }
 
+function isUnavailable(doc: DocumentItem) {
+  return (isLocked(doc) && !props.allowLocked) || (doc.status === 'failed' && !props.allowFailed)
+}
+
 function toggle(doc: DocumentItem) {
-  if (isLocked(doc) || doc.status === 'failed') return
+  if (isUnavailable(doc)) return
   const next = new Map(props.multiple ? selected.value : [])
   if (next.has(doc.id)) next.delete(doc.id)
   else next.set(doc.id, doc)
@@ -147,7 +151,7 @@ async function onFiles(e: Event) {
             type="button"
             class="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50"
             :class="selected.has(doc.id) && 'bg-primary-50 ring-1 ring-primary-200 hover:bg-primary-50'"
-            :disabled="isLocked(doc) || doc.status === 'failed'"
+            :disabled="isUnavailable(doc)"
             :aria-pressed="selected.has(doc.id)"
             @click="toggle(doc)"
           >

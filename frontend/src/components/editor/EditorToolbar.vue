@@ -2,14 +2,14 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  ArrowUpRight, Circle, Eraser, Highlighter, ImagePlus, Minus, MousePointer2, PenLine, Square, StickyNote,
+  ArrowUpRight, Circle, Eraser, Highlighter, ImagePlus, Minus, MousePointer2, PenLine, Signature as SignatureIcon, Square, StickyNote,
   Strikethrough, TextCursorInput, Type, Underline,
 } from 'lucide-vue-next'
 import type { Editor, ToolId } from '@/editor/useEditor'
 
 /** Vertical tool rail (horizontal strip on small screens). */
 const props = defineProps<{ editor: Editor }>()
-const emit = defineEmits<{ image: [file: File] }>()
+const emit = defineEmits<{ image: [file: File]; signature: [] }>()
 const { t } = useI18n()
 const fileInput = ref<HTMLInputElement | null>(null)
 
@@ -74,6 +74,15 @@ defineExpose({ pickImage: () => fileInput.value?.click() })
         <component :is="tool.icon" :size="17" />
       </button>
     </template>
+    <button
+      type="button"
+      class="group relative grid size-9 shrink-0 place-items-center rounded-md text-ink-muted transition hover:bg-canvas hover:text-ink"
+      :aria-label="t('editor.insertSignature')"
+      :title="t('editor.insertSignature')"
+      @click="emit('signature')"
+    >
+      <SignatureIcon :size="17" />
+    </button>
     <input ref="fileInput" type="file" class="hidden" accept="image/png,image/jpeg,image/webp" @change="onFile" />
   </nav>
 </template>

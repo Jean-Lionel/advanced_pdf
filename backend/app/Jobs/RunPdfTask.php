@@ -86,6 +86,7 @@ class RunPdfTask implements ShouldQueue
             if ($upload = data_get($task->options, 'overlay_path')) {
                 Storage::disk((string) config('pdf.disk'))->delete($upload);
             }
+            $this->forgetPassword($task);
         }
     }
 
@@ -96,7 +97,19 @@ class RunPdfTask implements ShouldQueue
         if ($task && in_array($task->status, [ProcessingStatus::Pending, ProcessingStatus::Processing], true)) {
             $this->fail($task, 'timeout');
         }
+        if ($task) {
+            $this->forgetPassword($task);
+        }
         File::deleteDirectory(storage_path('app/processing/'.$this->taskId));
+    }
+
+    private function forgetPassword(PdfProcessingTask $task): void
+    {
+        $options = $task->options ?? [];
+        if (array_key_exists('password_ciphertext', $options)) {
+            unset($options['password_ciphertext']);
+            $task->forceFill(['options' => $options ?: null])->save();
+        }
     }
 
     /**

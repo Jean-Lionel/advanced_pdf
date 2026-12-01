@@ -15,6 +15,7 @@ const picking = ref(false)
 
 const TOOL_FOR_SLUG: Record<string, string> = {
   'edit-pdf': 'select',
+  'sign-pdf': 'signature',
   'annotate-pdf': 'highlight',
   'add-text': 'text',
   'add-images': 'image',

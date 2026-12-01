@@ -26,8 +26,8 @@ return [
     'tools' => [
         // Edit & Sign
         'edit-pdf' => $tool('edit-sign', 3, ['qpdf'], implemented: true),
-        'sign-pdf' => $tool('edit-sign', 4),
-        'fill-forms' => $tool('edit-sign', 4),
+        'sign-pdf' => $tool('edit-sign', 4, ['qpdf'], implemented: true),
+        'fill-forms' => $tool('edit-sign', 4, implemented: true),
         'annotate-pdf' => $tool('edit-sign', 3, ['qpdf'], implemented: true),
         'add-text' => $tool('edit-sign', 3, ['qpdf'], implemented: true),
         'add-images' => $tool('edit-sign', 3, ['qpdf'], implemented: true),
@@ -40,7 +40,7 @@ return [
         'extract-pages' => $tool('organize', 2, ['qpdf'], implemented: true),
         'delete-pages' => $tool('organize', 2, ['qpdf'], implemented: true),
         'rotate-pages' => $tool('organize', 2, ['qpdf'], implemented: true),
-        'crop-pdf' => $tool('organize', 7),
+        'crop-pdf' => $tool('organize', 7, implemented: true),
 
         // Convert
         'pdf-to-word' => $tool('convert', 5, ['libreoffice'], implemented: true),
@@ -57,29 +57,29 @@ return [
 
         // Optimize
         'compress-pdf' => $tool('optimize', 2, ['ghostscript', 'qpdf'], implemented: true),
-        'optimize-pdf' => $tool('optimize', 7, ['qpdf']),
-        'repair-pdf' => $tool('optimize', 7, ['qpdf', 'ghostscript']),
+        'optimize-pdf' => $tool('optimize', 7, ['qpdf'], implemented: true),
+        'repair-pdf' => $tool('optimize', 7, ['qpdf'], implemented: true),
         'ocr-pdf' => $tool('optimize', 5, ['ocrmypdf'], implemented: true),
-        'flatten-pdf' => $tool('optimize', 6, ['ghostscript']),
+        'flatten-pdf' => $tool('optimize', 6, implemented: true),
 
         // Security
-        'protect-pdf' => $tool('security', 6, ['qpdf']),
-        'unlock-pdf' => $tool('security', 6, ['qpdf']),
-        'redact-pdf' => $tool('security', 6),
-        'add-watermark' => $tool('security', 6),
-        'remove-annotations' => $tool('security', 6, ['qpdf']),
+        'protect-pdf' => $tool('security', 6, ['qpdf'], implemented: true),
+        'unlock-pdf' => $tool('security', 6, ['qpdf'], implemented: true),
+        'redact-pdf' => $tool('security', 6, implemented: true),
+        'add-watermark' => $tool('security', 6, ['qpdf'], implemented: true),
+        'remove-annotations' => $tool('security', 6, implemented: true),
 
         // Other tools
-        'add-page-numbers' => $tool('other', 7),
-        'header-footer' => $tool('other', 7),
-        'resize-pages' => $tool('other', 7, ['ghostscript']),
-        'compare-pdf' => $tool('other', 7, ['poppler']),
-        'extract-images' => $tool('other', 7, ['poppler']),
-        'extract-text' => $tool('other', 7, ['poppler']),
-        'edit-metadata' => $tool('other', 7),
-        'grayscale-pdf' => $tool('other', 7, ['ghostscript']),
-        'create-bookmarks' => $tool('other', 7),
-        'bates-numbering' => $tool('other', 7),
-        'n-up-pdf' => $tool('other', 7),
+        'add-page-numbers' => $tool('other', 7, implemented: true),
+        'header-footer' => $tool('other', 7, implemented: true),
+        'resize-pages' => $tool('other', 7, implemented: true),
+        'compare-pdf' => $tool('other', 7, implemented: true),
+        'extract-images' => $tool('other', 7, ['poppler'], implemented: true),
+        'extract-text' => $tool('other', 7, ['poppler'], implemented: true),
+        'edit-metadata' => $tool('other', 7, implemented: true),
+        'grayscale-pdf' => $tool('other', 7, ['ghostscript'], implemented: true),
+        'create-bookmarks' => $tool('other', 7, implemented: true),
+        'bates-numbering' => $tool('other', 7, implemented: true),
+        'n-up-pdf' => $tool('other', 7, implemented: true),
     ],
 ];

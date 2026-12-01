@@ -35,6 +35,16 @@ export interface Tag {
   documents_count?: number
 }
 
+export interface SavedSignature {
+  id: string
+  name: string
+  type: 'typed' | 'drawn' | 'uploaded'
+  font: string | null
+  is_default: boolean
+  image_url: string
+  created_at: string
+}
+
 export interface DocumentItem {
   id: string
   name: string
@@ -158,6 +168,16 @@ export interface ProcessingTask {
   created_at: string
   started_at: string | null
   finished_at: string | null
+}
+
+export interface Workflow {
+  id: string
+  name: string
+  description: string | null
+  is_active: boolean
+  steps: { id: number; position: number; tool: string; options: Record<string, unknown> }[]
+  created_at: string
+  updated_at: string
 }
 
 export interface OrganizePage {

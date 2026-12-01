@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DocumentController;
@@ -9,8 +10,10 @@ use App\Http\Controllers\Api\FolderController;
 use App\Http\Controllers\Api\PdfToolController;
 use App\Http\Controllers\Api\ProcessingController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\SignatureController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\ToolController;
+use App\Http\Controllers\Api\WorkflowController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -42,6 +45,12 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::patch('profile', [ProfileController::class, 'update']);
     Route::put('profile/password', [ProfileController::class, 'updatePassword']);
+
+    Route::get('signatures', [SignatureController::class, 'index']);
+    Route::post('signatures', [SignatureController::class, 'store']);
+    Route::get('signatures/{signature}/image', [SignatureController::class, 'image'])->name('signatures.image');
+    Route::put('signatures/{signature}/default', [SignatureController::class, 'makeDefault']);
+    Route::delete('signatures/{signature}', [SignatureController::class, 'destroy']);
 
     Route::get('tools', [ToolController::class, 'index']);
     Route::post('tools/{slug}/favorite', [ToolController::class, 'toggleFavorite']);
@@ -89,20 +98,38 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::post('split', [PdfToolController::class, 'split']);
         Route::post('organize', [PdfToolController::class, 'organize']);
         Route::post('compress', [PdfToolController::class, 'compress']);
+        Route::post('optimize', [PdfToolController::class, 'optimize']);
+        Route::post('repair', [PdfToolController::class, 'repair']);
         Route::post('edit', [PdfToolController::class, 'edit']);
+        Route::post('add-watermark', [PdfToolController::class, 'watermark']);
+        Route::post('protect-pdf', [PdfToolController::class, 'passwordTool'])->defaults('tool', 'protect-pdf');
+        Route::post('unlock-pdf', [PdfToolController::class, 'passwordTool'])->defaults('tool', 'unlock-pdf');
         foreach ([
             'pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-jpg', 'pdf-to-png', 'pdf-to-text',
-            'word-to-pdf', 'excel-to-pdf', 'powerpoint-to-pdf', 'image-to-pdf', 'html-to-pdf', 'ocr-pdf',
+            'word-to-pdf', 'excel-to-pdf', 'powerpoint-to-pdf', 'image-to-pdf', 'html-to-pdf', 'ocr-pdf', 'extract-text',
         ] as $conversion) {
             Route::post($conversion, [PdfToolController::class, 'convert'])->defaults('tool', $conversion);
+        }
+        foreach (['grayscale-pdf', 'extract-images'] as $tool) {
+            Route::post($tool, [PdfToolController::class, 'singlePdf'])->defaults('tool', $tool);
         }
         Route::post('{tool}', [PdfToolController::class, 'pages'])->whereIn('tool', ['rotate-pages', 'delete-pages', 'extract-pages']);
     });
 
     // Processing tasks
     Route::get('processing', [ProcessingController::class, 'index']);
+    Route::post('processing/batch', [WorkflowController::class, 'batch'])->middleware('throttle:pdf-tools');
     Route::get('processing/{task}', [ProcessingController::class, 'show']);
     Route::post('processing/{task}/cancel', [ProcessingController::class, 'cancel']);
     Route::post('processing/{task}/retry', [ProcessingController::class, 'retry'])->middleware('throttle:pdf-tools');
     Route::get('processing/{task}/download', [ProcessingController::class, 'download'])->name('processing.download');
+
+    Route::apiResource('workflows', WorkflowController::class)->except(['show']);
+    Route::post('workflows/{workflow}/steps/{position}/run', [WorkflowController::class, 'runStep'])
+        ->whereNumber('position')->middleware('throttle:pdf-tools');
+
+    Route::middleware('can:admin')->prefix('admin')->group(function () {
+        Route::get('/', [AdminController::class, 'index']);
+        Route::patch('users/{user}', [AdminController::class, 'updateUser'])->whereNumber('user');
+    });
 });

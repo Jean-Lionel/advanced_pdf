@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import {
-  Clock, FolderOpen, History, LayoutDashboard, LayoutGrid, Settings, Share2, Star, Trash2, Workflow, X,
+  Clock, FolderOpen, History, LayoutDashboard, LayoutGrid, Settings, Share2, Shield, Star, Trash2, Workflow, X,
 } from 'lucide-vue-next'
 import { CATEGORY_META } from '@/data/tools'
 import { useFormat } from '@/composables/useFormat'
@@ -26,7 +26,8 @@ const main = computed(() => [
   { to: '/favorites', label: t('nav.favorites'), icon: Star },
   { to: '/shared', label: t('nav.shared'), icon: Share2, soon: true },
   { to: '/history', label: t('nav.history'), icon: History },
-  { to: '/workflows', label: t('nav.workflows'), icon: Workflow, soon: true },
+  { to: '/workflows', label: t('nav.workflows'), icon: Workflow },
+  ...(auth.user?.role === 'admin' ? [{ to: '/admin', label: t('nav.admin'), icon: Shield }] : []),
   { to: '/trash', label: t('nav.trash'), icon: Trash2 },
 ])
 

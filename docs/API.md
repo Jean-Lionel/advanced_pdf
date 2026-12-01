@@ -85,6 +85,20 @@ Un document est toujours limité à son propriétaire : la ressource d'un autre 
 `status` d'un outil : `available` · `coming_soon` (pas encore implémenté) · `unavailable` (moteur absent du
 serveur) · `disabled` (désactivé par `PDF_DISABLED_TOOLS`).
 
+## Signatures visuelles
+
+| Méthode | Chemin | Notes |
+|---|---|---|
+| GET | `/signatures` | Signatures du compte, signature par défaut en premier |
+| POST | `/signatures` | `multipart/form-data` : `name`, `type: typed\|drawn\|uploaded`, `image` (PNG/JPG/WEBP, ≤ 2 Mo), `font?`, `is_default?` |
+| GET | `/signatures/{id}/image` | Image privée, réservée au propriétaire |
+| PUT | `/signatures/{id}/default` | Définit la signature par défaut |
+| DELETE | `/signatures/{id}` | Supprime la signature et son image privée |
+
+Ces signatures sont des images insérées visuellement dans l'éditeur ; elles ne constituent pas une signature numérique certifiée.
+Le remplissage, la création et l'aplatissement des champs AcroForm s'effectuent côté navigateur avec pdf-lib et sont enregistrés
+comme un nouveau document ; ils n'ajoutent pas de point d'accès API.
+
 ## Erreurs
 
 | Code | Signification |
@@ -97,7 +111,7 @@ serveur) · `disabled` (désactivé par `PDF_DISABLED_TOOLS`).
 | 429 | Trop de requêtes |
 | 5xx | Message générique (`APP_DEBUG=false`) ; les détails restent dans les journaux |
 
-## Outils PDF (Phases 2 et 5)
+## Outils PDF (Phases 2, 5, 6 et 7)
 
 Chaque appel valide les options, crée une tâche et répond **202** avec l'objet `ProcessingTask` (statut `pending`).
 Le client suit ensuite la tâche via `GET /api/processing/{id}`. Les documents d'entrée doivent appartenir à
@@ -113,6 +127,13 @@ par des plages : `"1-3, 5, 8-end"` (`end`, `fin`, `last` ou `z` désignent la de
 | POST | `/pdf/delete-pages` | `document_id`, `pages` (au moins une page doit rester) |
 | POST | `/pdf/extract-pages` | `document_id`, `pages` (dans l'ordre voulu), `output_name?` |
 | POST | `/pdf/compress` | `document_id`, `level: low, recommended, strong ou custom`, `dpi?`, `quality?` (10-95), `grayscale?`, `strip_metadata?` |
+| POST | `/pdf/optimize` | `document_id` ; qpdf réécrit les flux et linéarise une copie pour l'affichage en ligne |
+| POST | `/pdf/repair` | `document_id` ; qpdf tente de reconstruire les références d'un PDF illisible (un fichier chiffré doit d'abord être déverrouillé) |
+| POST | `/pdf/grayscale-pdf` | `document_id` ; conversion en niveaux de gris via Ghostscript |
+| POST | `/pdf/extract-images` | `document_id` ; images intégrées exportées en PNG par Poppler (limite 300 images / 500 Mo) |
+| POST | `/pdf/protect-pdf` | `document_id`, `password` (8 caractères minimum), `password_confirmation` ; chiffre en AES-256 |
+| POST | `/pdf/unlock-pdf` | `document_id`, `password` ; retire le chiffrement avec le mot de passe fourni |
+| POST | `/pdf/add-watermark` | `multipart/form-data` : `document_id`, `overlay` (PDF d’une page par page source, ≤ 50 Mo) |
 
 Les conversions de la phase 5 prennent `document_ids: [id]`. Les outils image vers PDF acceptent de 1 à 30 images ;
 les autres conversions acceptent un document. Les entrées doivent correspondre au type attendu et appartenir à
@@ -125,7 +146,7 @@ l’utilisateur. La résolution des exports image est réglable avec `dpi` (72�
 | POST | `/pdf/pdf-to-excel` | PDF → XLSX, texte extrait en lignes et colonnes approximatives |
 | POST | `/pdf/pdf-to-powerpoint` | PDF → PPTX, une diapositive image par page |
 | POST | `/pdf/pdf-to-jpg`, `/pdf/pdf-to-png` | PDF → un document image par page (`dpi?`) |
-| POST | `/pdf/pdf-to-text` | PDF → TXT UTF-8 (Poppler) |
+| POST | `/pdf/pdf-to-text`, `/pdf/extract-text` | PDF → TXT UTF-8 (Poppler) |
 | POST | `/pdf/word-to-pdf`, `/pdf/excel-to-pdf`, `/pdf/powerpoint-to-pdf` | Document bureautique → PDF (LibreOffice) |
 | POST | `/pdf/html-to-pdf` | HTML → PDF (LibreOffice) |
 | POST | `/pdf/image-to-pdf` | Images → PDF multipage (ordre de `document_ids`) |
@@ -146,6 +167,20 @@ Limites : 30 lancements par minute, et la limite quotidienne du plan (50 par jou
 Les versions comptent dans le quota de stockage. `file_url` d'un document inclut `?v=` (empreinte du contenu) pour
 que les visionneuses rechargent le fichier après une modification.
 
+Les mots de passe de protection/déverrouillage sont chiffrés dans les options de tâche, masqués des réponses API,
+puis effacés à la fin ou à l'annulation du traitement. Ces tâches ne peuvent pas être relancées : saisissez de nouveau
+le mot de passe pour réessayer.
+Le filigrane texte est exporté par le navigateur en PDF vectoriel puis superposé par qpdf ; le document source n'est pas modifié.
+La rédaction et l'aplatissement s'effectuent entièrement dans le navigateur, puis le résultat est importé comme nouveau document.
+Ils rasterisent toutes les pages à 216 dpi ; la rédaction brûle les zones noires dans l'image, supprimant le texte sous-jacent.
+Le retrait d'annotations, la modification des métadonnées, la création de signets, la numérotation et les en-têtes/pieds
+de page s'effectuent également dans le navigateur avec pdf-lib ; ils créent une copie et ne nécessitent pas de point d'accès supplémentaire.
+Le retrait des annotations peut cibler les commentaires, les marques de texte, les dessins, les liens ou les champs AcroForm.
+Le rognage (CropBox), le redimensionnement, le N-up A4 paysage et la numérotation Bates sont également traités localement
+avec pdf-lib ; ils enregistrent une nouvelle copie. Le rognage ne supprime pas confidentiellement le contenu hors cadre.
+La comparaison rend les pages de même numéro côté navigateur à environ 80 dpi, ignore un faible bruit de rendu et mesure
+la proportion de pixels différents. Elle est limitée à 100 pages et ne constitue pas un diff sémantique ou une preuve juridique.
+
 ## Traitements
 
 | Méthode | Chemin | Notes |
@@ -155,6 +190,21 @@ que les visionneuses rechargent le fichier après une modification.
 | POST | `/processing/{id}/cancel` | Annule une tâche en attente ou en cours (`409` si elle est terminée) |
 | POST | `/processing/{id}/retry` | Relance avec les mêmes options (`202`) |
 | GET | `/processing/{id}/download` | Un résultat : le fichier. Plusieurs : une archive ZIP |
+| POST | `/processing/batch` | `{tool, document_ids}` : applique l’optimisation, la réparation, les niveaux de gris ou l’extraction d’images à 1–20 PDF |
 
-Codes d'erreur (`error_code`) : `encrypted`, `invalid_pages`, `cannot_delete_all`, `document_missing`, `quota_exceeded`,
-`tool_unavailable`, `cancelled`, `timeout`, `processing_failed`. Les détails techniques restent dans `processing_logs`.
+## Workflows et administration
+
+| Méthode | Chemin | Notes |
+|---|---|---|
+| GET / POST | `/workflows` | Liste ou crée un workflow (1–10 étapes parmi optimiser, réparer, niveaux de gris) |
+| PUT / DELETE | `/workflows/{id}` | Met à jour ou supprime un workflow appartenant à l’utilisateur |
+| POST | `/workflows/{id}/steps/{position}/run` | Lance une étape sur `{document_id}` et lie la tâche au workflow |
+| GET | `/admin` | Statistiques générales et utilisateurs paginés (administrateurs seulement) |
+| PATCH | `/admin/users/{id}` | Modifie `role` (`user`/`admin`) et/ou `plan` (`free`/`premium`/`enterprise`); le dernier administrateur ne peut pas être rétrogradé |
+
+L’interface exécute les étapes d’un workflow dans l’ordre et transmet chaque document résultat à l’étape suivante.
+Les traitements par lots acceptent jusqu’à 20 PDF par requête; chaque fichier reste une tâche indépendante et consultable dans l’historique.
+L’extraction d’images exporte des PNG et refuse un résultat dépassant 300 images ou 500 Mo.
+
+Codes d'erreur (`error_code`) : `encrypted`, `unlock_failed`, `invalid_pages`, `cannot_delete_all`, `document_missing`, `output_limit`,
+`quota_exceeded`, `tool_unavailable`, `cancelled`, `timeout`, `processing_failed`. Les détails techniques restent dans `processing_logs`.

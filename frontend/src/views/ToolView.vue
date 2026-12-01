@@ -4,12 +4,19 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Clock, CircleAlert } from 'lucide-vue-next'
 import EditorLauncher from '@/components/editor/EditorLauncher.vue'
+import FormTool from '@/components/tools/runner/FormTool.vue'
 import CompressTool from '@/components/tools/runner/CompressTool.vue'
 import ConversionTool from '@/components/tools/runner/ConversionTool.vue'
 import MergeTool from '@/components/tools/runner/MergeTool.vue'
 import OrganizeTool from '@/components/tools/runner/OrganizeTool.vue'
+import PasswordTool from '@/components/tools/runner/PasswordTool.vue'
+import RedactTool from '@/components/tools/runner/RedactTool.vue'
 import PageSelectTool from '@/components/tools/runner/PageSelectTool.vue'
 import SplitTool from '@/components/tools/runner/SplitTool.vue'
+import WatermarkTool from '@/components/tools/runner/WatermarkTool.vue'
+import PdfDocumentTool from '@/components/tools/runner/PdfDocumentTool.vue'
+import PdfProcessingTool from '@/components/tools/runner/PdfProcessingTool.vue'
+import ComparePdfTool from '@/components/tools/runner/ComparePdfTool.vue'
 import TaskPanel from '@/components/tools/runner/TaskPanel.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -36,7 +43,20 @@ const initialDocumentId = computed(() => (typeof route.query.document === 'strin
 const starting = ref(false)
 const error = ref('')
 const formKey = ref(0)
-const phaseFiveTools = ['pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-jpg', 'pdf-to-png', 'pdf-to-text', 'word-to-pdf', 'excel-to-pdf', 'powerpoint-to-pdf', 'image-to-pdf', 'html-to-pdf', 'ocr-pdf']
+const phaseFiveTools = ['pdf-to-word', 'pdf-to-excel', 'pdf-to-powerpoint', 'pdf-to-jpg', 'pdf-to-png', 'pdf-to-text', 'extract-text', 'word-to-pdf', 'excel-to-pdf', 'powerpoint-to-pdf', 'image-to-pdf', 'html-to-pdf', 'ocr-pdf']
+const processingToolSlugs = ['optimize-pdf', 'repair-pdf', 'grayscale-pdf', 'extract-images'] as const
+const processingTool = computed(() => processingToolSlugs.find((item) => item === props.slug))
+const pdfDocumentMode = computed(() => {
+  if (props.slug === 'remove-annotations') return 'remove-annotations'
+  if (props.slug === 'edit-metadata') return 'edit-metadata'
+  if (props.slug === 'add-page-numbers') return 'add-page-numbers'
+  if (props.slug === 'header-footer') return 'header-footer'
+  if (props.slug === 'crop-pdf') return 'crop-pdf'
+  if (props.slug === 'resize-pages') return 'resize-pages'
+  if (props.slug === 'n-up-pdf') return 'n-up-pdf'
+  if (props.slug === 'bates-numbering') return 'bates-numbering'
+  return 'create-bookmarks'
+})
 
 watch(() => props.slug, () => (error.value = ''))
 
@@ -95,7 +115,43 @@ function onRetried(task: ProcessingTask) {
         <p v-if="error" class="mb-4 flex items-start gap-2 rounded-md bg-danger-50 px-3 py-2.5 text-[13px] text-red-700" role="alert">
           <CircleAlert :size="16" class="mt-px shrink-0" />{{ error }}
         </p>
-        <EditorLauncher v-if="['edit-pdf', 'annotate-pdf', 'add-text', 'add-images'].includes(slug)" :slug="slug" :initial-document-id="initialDocumentId" />
+        <EditorLauncher v-if="['edit-pdf', 'sign-pdf', 'annotate-pdf', 'add-text', 'add-images'].includes(slug)" :slug="slug" :initial-document-id="initialDocumentId" />
+        <FormTool v-else-if="slug === 'fill-forms'" :initial-document-id="initialDocumentId" />
+        <PasswordTool
+          v-else-if="slug === 'protect-pdf' || slug === 'unlock-pdf'"
+          :key="`${slug}-${formKey}`"
+          :tool="slug"
+          :initial-document-id="initialDocumentId"
+          :busy="starting"
+          @run="start"
+        />
+        <WatermarkTool
+          v-else-if="slug === 'add-watermark'"
+          :key="`${slug}-${formKey}`"
+          :initial-document-id="initialDocumentId"
+          :busy="starting"
+          @run="start"
+        />
+        <RedactTool
+          v-else-if="slug === 'redact-pdf' || slug === 'flatten-pdf'"
+          :mode="slug === 'redact-pdf' ? 'redact-pdf' : 'flatten-pdf'"
+          :initial-document-id="initialDocumentId"
+        />
+        <PdfDocumentTool
+          v-else-if="['remove-annotations', 'edit-metadata', 'create-bookmarks', 'add-page-numbers', 'header-footer', 'crop-pdf', 'resize-pages', 'n-up-pdf', 'bates-numbering'].includes(slug)"
+          :key="slug"
+          :mode="pdfDocumentMode"
+          :initial-document-id="initialDocumentId"
+        />
+        <PdfProcessingTool
+          v-else-if="processingTool"
+          :key="slug"
+          :tool="processingTool"
+          :initial-document-id="initialDocumentId"
+          :busy="starting"
+          @run="start"
+        />
+        <ComparePdfTool v-else-if="slug === 'compare-pdf'" :initial-document-id="initialDocumentId" />
         <MergeTool v-else-if="slug === 'merge-pdf'" :key="formKey" :initial-document-id="initialDocumentId" :busy="starting" @run="start" />
         <SplitTool v-else-if="slug === 'split-pdf'" :key="formKey" :initial-document-id="initialDocumentId" :busy="starting" @run="start" />
         <OrganizeTool v-else-if="slug === 'organize-pages'" :key="formKey" :initial-document-id="initialDocumentId" :busy="starting" @run="start" />

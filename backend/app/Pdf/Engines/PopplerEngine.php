@@ -3,6 +3,9 @@
 namespace App\Pdf\Engines;
 
 use App\Pdf\Exceptions\EngineException;
+use App\Pdf\Exceptions\EngineUnavailableException;
+use App\Pdf\Exceptions\ProcessingException;
+use Symfony\Component\Process\ExecutableFinder;
 
 /**
  * Poppler utilities: inspection (pdfinfo) and page rendering (pdftoppm).
@@ -26,7 +29,10 @@ class PopplerEngine extends BinaryEngine
 
     public function isAvailable(): bool
     {
-        return parent::isAvailable() && $this->pdftoppmAvailable();
+        return parent::isAvailable()
+            && $this->binaryAvailable($this->pdftoppmBinary())
+            && $this->binaryAvailable((string) config('pdf.binaries.pdftotext'))
+            && $this->binaryAvailable((string) config('pdf.binaries.pdfimages'));
     }
 
     /**
@@ -101,7 +107,7 @@ class PopplerEngine extends BinaryEngine
         $args[] = $outputPrefix;
         $this->run($args, timeout: max(120, (int) config('pdf.process_timeout')), binary: $binary);
 
-        $files = glob($outputPrefix.'-*.' . ($format === 'jpg' ? 'jpg' : 'png')) ?: [];
+        $files = glob($outputPrefix.'-*.'.($format === 'jpg' ? 'jpg' : 'png')) ?: [];
         natsort($files);
 
         return array_values($files);
@@ -113,18 +119,62 @@ class PopplerEngine extends BinaryEngine
         $this->run(['-layout', '-enc', 'UTF-8', $path, $outputPath], timeout: max(120, (int) config('pdf.process_timeout')), binary: $binary);
     }
 
+    /** @return list<string> Extracted raster images as PNGs, sorted in document order. */
+    public function extractImages(string $path, string $outputPrefix): array
+    {
+        $binary = (string) config('pdf.binaries.pdfimages');
+        if (! $this->binaryAvailable($binary)) {
+            throw new EngineUnavailableException($this->name());
+        }
+
+        $listing = $this->run(['-list', $path], timeout: max(120, (int) config('pdf.process_timeout')), binary: $binary)->output();
+        $this->assertImageExtractionWithinLimits($listing);
+        $this->run(['-png', $path, $outputPrefix], timeout: max(120, (int) config('pdf.process_timeout')), binary: $binary);
+        $files = glob($outputPrefix.'-*') ?: [];
+        $files = array_values(array_filter($files, fn (string $file) => is_file($file) && strtolower(pathinfo($file, PATHINFO_EXTENSION)) === 'png'));
+        natsort($files);
+
+        return array_values($files);
+    }
+
+    private function assertImageExtractionWithinLimits(string $listing): void
+    {
+        $imageCount = 0;
+        $estimatedBytes = 0;
+        $limit = 500 * 1024 * 1024;
+        foreach (preg_split('/\R/', $listing) as $line) {
+            if (! preg_match('/^\s*\d+\s+\d+\s+(?:image|mask|smask|stencil)\s+(\d+)\s+(\d+)\s+\S+\s+(\d+)\s+(\d+)/i', $line, $match)) {
+                continue;
+            }
+            $width = (int) $match[1];
+            $height = (int) $match[2];
+            $components = max(1, (int) $match[3]);
+            $bitsPerComponent = max(1, (int) $match[4]);
+            $imageCount++;
+
+            if ($width === 0 || $height === 0
+                || $height > intdiv(PHP_INT_MAX, $width)
+                || $components > intdiv(PHP_INT_MAX, $width * $height)
+                || (int) ceil($bitsPerComponent / 8) > intdiv(PHP_INT_MAX, $width * $height * $components)) {
+                throw new ProcessingException('output_limit');
+            }
+            $estimatedBytes += $width * $height * $components * max(1, (int) ceil($bitsPerComponent / 8));
+            if ($imageCount > 300 || $estimatedBytes > $limit) {
+                throw new ProcessingException('output_limit');
+            }
+        }
+    }
+
     private function pdftoppmBinary(): string
     {
         return (string) config('pdf.binaries.pdftoppm');
     }
 
-    private function pdftoppmAvailable(): bool
+    private function binaryAvailable(string $binary): bool
     {
-        $binary = $this->pdftoppmBinary();
-
-        return str_contains($binary, DIRECTORY_SEPARATOR)
+        return $binary !== '' && (str_contains($binary, DIRECTORY_SEPARATOR)
             ? is_executable($binary)
-            : (new \Symfony\Component\Process\ExecutableFinder)->find($binary) !== null;
+            : (new ExecutableFinder)->find($binary) !== null);
     }
 
     private function emptyInfo(bool $encrypted): array

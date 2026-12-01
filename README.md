@@ -55,7 +55,17 @@ Fonctionnement : le navigateur exporte les ajouts en PDF vectoriel (pdf-lib, tex
 l'original avec `qpdf --overlay` : texte, liens, formulaires et signets d'origine sont conservés.
 Limites assumées : les ajouts sont intégrés au contenu des pages (pas d'annotations PDF éditables ailleurs), les polices
 standard ne couvrent que les alphabets d'Europe occidentale, et le **masque blanc ne supprime pas** le contenu caché
-(la rédaction réelle arrive en phase 6).
+(utilisez l'outil « Rédaction » pour supprimer définitivement les informations).
+
+## État : Phase 4 — Signature & formulaires ✅
+
+- Bibliothèque de signatures visuelles tapées, dessinées ou importées, avec choix d'une signature par défaut.
+- Insertion d'une signature enregistrée dans l'éditeur ; elle reste un ajout visuel et n'est pas une signature numérique certifiée.
+- Remplissage des champs AcroForm texte, cases à cocher, listes déroulantes et boutons radio.
+- Création de champs texte, cases à cocher et listes déroulantes ; l'enregistrement aplatit les champs et ajoute le résultat comme nouveau document.
+
+Le remplissage et la création de formulaires s'exécutent dans le navigateur avec pdf-lib. Ils ne modifient pas le document source.
+Les PDF chiffrés ou les types de champs AcroForm non pris en charge doivent être traités avec un autre outil.
 
 ## État : Phase 5 — Conversion & OCR ✅
 
@@ -68,12 +78,45 @@ PDF vers Excel extrait le texte et répartit les lignes en cellules selon les es
 parfaitement les tableaux. PDF vers PowerPoint crée une diapositive image par page. PDF vers Word reste une conversion
 approximative, selon la mise en page source. Les scans nécessitent l’OCR.
 
+## Phase 6 — Sécurité ✅
+
+- **Protéger un PDF** : chiffrement AES-256 par mot de passe d’ouverture.
+- **Déverrouiller un PDF** : retrait du chiffrement uniquement avec le mot de passe fourni.
+- **Filigrane texte** : texte, couleur, opacité et taille réglables ; appliqué à chaque page.
+- **Rédaction réelle** : sélection de zones puis rasterisation de toutes les pages en copie, le texte caché étant supprimé.
+- **Aplatir** : rasterisation des pages en copie pour figer le contenu.
+- **Retirer les annotations** : retrait sélectif des commentaires, marques de texte, dessins, liens ou champs de formulaire.
+
+Les mots de passe sont chiffrés pendant l’attente du traitement, masqués des réponses API et supprimés après le traitement.
+Les outils de rédaction, d’aplatissement et d’annotation modifient une copie ; ils ne changent pas le document source.
+
+## Phase 7 — Outils avancés
+
+- **Optimiser** : réécriture sans perte et linéarisation qpdf pour accélérer l’affichage en ligne.
+- **Réparer** : tentative de reconstruction des références internes avec qpdf, y compris pour un PDF marqué illisible.
+- **Métadonnées** : modifier titre, auteur, sujet, mots-clés et application source.
+- **Signets** : créer une table de navigation liée aux pages choisies.
+- **Numérotation et en-têtes/pieds de page** : texte vectoriel avec marqueurs de numéro de page.
+- **Comparer** : comparaison locale des pages avec un score de pixels différents (jusqu’à 100 pages).
+- **Extraire le texte** : alias de l’outil d’extraction PDF→texte existant.
+- **Rogner et redimensionner** : ajustement de la zone visible ou du format, avec conservation des proportions.
+- **Niveaux de gris** : conversion serveur par Ghostscript.
+- **Extraire les images** : export PNG via Poppler, dans la limite de 300 images et 500 Mo par tâche.
+- **N-up et Bates** : mise en page sur feuille A4 paysage et numérotation Bates vectorielle dans le navigateur.
+- **Workflows** : enchaînement enregistré de 1 à 10 étapes, exécutable sur jusqu’à 20 documents sélectionnés.
+- **Traitement par lots** : lancement d’un outil sur jusqu’à 20 PDF.
+- **Administration** : statistiques globales et gestion des rôles et plans, réservées aux administrateurs.
+
+Le rognage, le redimensionnement, les métadonnées, les signets, la numérotation, les en-têtes/pieds de page,
+le N-up et Bates sont exécutés dans le navigateur et enregistrés comme nouveaux documents. Les workflows et les lots
+utilisent la file de traitements persistante existante. Les outils serveur nécessitent les binaires Ghostscript et Poppler.
+
 ## Prérequis
 
 - PHP 8.3+ avec les extensions `pdo_mysql`, `gd`, `fileinfo`, `zip`, `intl`, Composer 2
 - Node.js 20+ et npm
 - MySQL 8 : votre serveur, ou le conteneur Docker fourni
-- Poppler (`pdfinfo`, `pdftoppm`) : **requis** pour les vignettes et le nombre de pages
+- Poppler (`pdfinfo`, `pdftoppm`, `pdftotext`, `pdfimages`) : requis pour l’inspection, les conversions texte/image et l’extraction d’images
 - `qpdf` et `ghostscript` : **requis** pour les outils de la Phase 2 (sinon ils apparaissent « Indisponible »)
 - Phase 5 : `libreoffice`, `ocrmypdf` et les modèles Tesseract des langues choisies (`eng`, `fra`, `swa`)
 

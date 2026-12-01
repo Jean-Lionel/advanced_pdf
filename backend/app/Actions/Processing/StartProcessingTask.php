@@ -22,7 +22,7 @@ class StartProcessingTask
      * @param  array<string, mixed>  $options  Validated tool options
      * @param  list<string>  $documentIds  Input documents, first one is the primary input
      */
-    public function handle(User $user, string $tool, array $options, array $documentIds): PdfProcessingTask
+    public function handle(User $user, string $tool, array $options, array $documentIds, ?string $workflowId = null): PdfProcessingTask
     {
         if (! $this->tools->exists($tool) || $this->tools->status($tool) !== ToolStatus::Available) {
             throw ValidationException::withMessages(['tool' => __('processing.errors.tool_unavailable')]);
@@ -36,6 +36,7 @@ class StartProcessingTask
         $task = new PdfProcessingTask;
         $task->forceFill([
             'user_id' => $user->id,
+            'workflow_id' => $workflowId,
             'tool' => $tool,
             'status' => ProcessingStatus::Pending,
             'progress' => 0,

@@ -142,7 +142,7 @@ Toutes les tables ont `created_at` / `updated_at`. **FK** = clé étrangère ave
 | `document_tags` | id, user_id FK, name, color | unique (user_id, name) |
 | `document_tag_relations` | document_id FK, document_tag_id FK | PK composite |
 | `document_versions` | id, document_id FK, version, storage_path, size_bytes, checksum_sha256, created_by_task_id, note | unique (document_id, version) |
-| `pdf_processing_tasks` | id (ulid), user_id FK, workflow_run_id (nullable), tool, status, progress, options (json), input_document_ids (json), output_document_ids (json), error_code, error_message (sûr pour l'utilisateur), started_at, finished_at | index (user_id, status, created_at) |
+| `pdf_processing_tasks` | id (ulid), user_id FK, workflow_id (nullable), tool, status, progress, options (json), input_document_ids (json), output_document_ids (json), error_code, error_message (sûr pour l'utilisateur), started_at, finished_at | index (user_id, status, created_at) |
 | `processing_logs` | id, task_id FK, level, message, context (json) | index task_id |
 | `signatures` | id (ulid), user_id FK, name, type (`typed`/`drawn`/`uploaded`), font, storage_path, is_default | |
 | `workflows` | id (ulid), user_id FK, name, description, is_active | |
@@ -166,7 +166,7 @@ Les tables Laravel standard (`sessions`, `cache`, `jobs`, `failed_jobs`, `passwo
 | **LibreOffice** (headless) | Word/Excel/PowerPoint/HTML → PDF | ✅ installé |
 | **OCRmyPDF + Tesseract** | OCR, PDF « cherchable », redressement (deskew) | ❌ à installer (`sudo apt install ocrmypdf tesseract-ocr-fra tesseract-ocr-swa …`) |
 | **ImageMagick** | Images → PDF, TIFF | ✅ installé (v6 ; la politique de sécurité bloque parfois les PDF, on passera par `img2pdf` ou Ghostscript si besoin) |
-| **pdf-lib (front)** | Application des overlays d'édition/signature/formulaires côté client (Phase 3–4), puis validation serveur | npm |
+| **pdf-lib (front)** | Application des overlays visuels d'édition/signature et remplissage/création/aplatissement AcroForm côté client (Phases 3–4) | npm |
 | **Python (optionnel)** | `pdf2docx` (PDF→Word), `pikepdf` (rédaction réelle), comparaison visuelle | Phase 5+ |
 
 `php artisan pdf:doctor` affiche quels moteurs sont détectés ; un outil dont un moteur requis manque est
@@ -182,8 +182,8 @@ automatiquement marqué indisponible dans le catalogue.
    comme tel. Jamais de promesse d'édition « parfaite ».
 2. **PDF → Word/Excel/PowerPoint** : la fidélité dépend de la structure du PDF ; tableaux et mises en page
    complexes sont approximatifs. LibreOffice importe les PDF en Draw (pas en Writer). Prévoir `pdf2docx` en microservice.
-3. **Rédaction** : un rectangle noir n'est pas une rédaction. Il faut retirer le texte/les images sous la zone
-   (pikepdf/qpdf + rastérisation de la page en dernier recours) et nettoyer métadonnées et calques. Phase 6.
+3. **Rédaction** : un rectangle noir n'est pas une rédaction. Advanced PDF rasterise chaque page et brûle les zones
+   dans les pixels d'une nouvelle copie ; le texte n'est pas conservé, mais le document perd son texte sélectionnable.
 4. **Signatures** : la Phase 4 livre des signatures **visuelles**. Une signature **numérique** (PAdES, certificat
    X.509, horodatage) est un module distinct et ne sera pas présentée comme juridiquement certifiée avant d'exister.
 5. **Conversion PDF vers Office** : Word et les tableaux Excel sont des conversions approximatives ; PDF vers PowerPoint conserve chaque page sous forme d'image. L'interface décrit ces limites.
@@ -207,10 +207,10 @@ automatiquement marqué indisponible dans le catalogue.
 | **1 — Fondations** ✅ livrée | Auth complète, layout, dashboard, upload, stockage privé, documents (dossiers, tags, favoris, corbeille, recherche), catalogue d'outils, visionneuse PDF.js, i18n FR/EN | Tests de fonctionnalités verts |
 | **2 — Outils cœur** ✅ livrée | Fusionner, séparer, organiser, tourner, supprimer, extraire des pages, compresser + pipeline `pdf_processing_tasks`, écran générique « ToolRunner », historique des traitements | Chaque outil testé sur de vrais PDF |
 | **3 — Éditeur** ✅ livrée | Overlays Fabric.js (texte, notes, images, formes, surlignage, masquage, réécriture du texte existant), annuler/rétablir, brouillon automatique ; export vectoriel pdf-lib + `qpdf --overlay` ; enregistrement en place (versions restaurables) ou en copie | Liens et rognage déplacés en phases 4 et 7 (non compatibles avec l'overlay) |
-| **4 — Signature & formulaires** | Signature tapée/dessinée/importée, bibliothèque, remplissage AcroForm, création de champs, aplatissement | |
+| **4 — Signature & formulaires** ✅ livrée | Signatures visuelles (bibliothèque et insertion), remplissage/création de champs AcroForm et aplatissement côté client | Les signatures ne sont pas cryptographiques ; les champs AcroForm non pris en charge ne sont pas modifiables |
 | **5 — Conversion & OCR** ✅ livrée | Office↔PDF, PDF↔images, PDF→texte, OCR multilingue FR/EN/SW | conversions réelles via file de traitements |
-| **6 — Sécurité** | Protéger, déverrouiller, filigrane, rédaction réelle, aplatissement | |
-| **7 — Avancé** | Comparaison, réparation, métadonnées, signets, workflows, traitement par lots, panneau d'administration | |
+| **6 — Sécurité** ✅ livrée | Protéger/déverrouiller (AES-256), filigrane texte, rédaction raster réelle, aplatissement raster et retrait sélectif des annotations | Les mots de passe sont chiffrés en attente puis effacés après traitement |
+| **7 — Avancé** ✅ livrée | Optimisation/linéarisation, réparation qpdf, métadonnées, signets, numérotation, en-têtes/pieds de page, comparaison, extraction de texte et d'images, rognage, redimensionnement, niveaux de gris, N-up, Bates, workflows, lots et administration | Les outils de document créent une copie ; workflows et lots persistent via les tâches |
 
 ## 9. MVP
 

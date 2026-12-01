@@ -13,14 +13,14 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppMenu from '@/components/ui/AppMenu.vue'
 import AppMenuItem from '@/components/ui/AppMenuItem.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import { documentsApi, editorApi, processingApi } from '@/api'
+import { documentsApi, editorApi, processingApi, signaturesApi } from '@/api'
 import { toApiError } from '@/api/http'
 import { createEditor, type EditorState, type ToolId } from '@/editor/useEditor'
 import { buildOverlay } from '@/lib/overlayExport'
 import { loadPdf } from '@/lib/pdfjs'
 import { useLibraryStore } from '@/stores/library'
 import { useUiStore } from '@/stores/ui'
-import type { DocumentItem } from '@/types'
+import type { DocumentItem, SavedSignature } from '@/types'
 
 const props = defineProps<{ id: string }>()
 const { t, te, locale } = useI18n()
@@ -36,6 +36,9 @@ const pages = ref<{ width: number; height: number }[]>([])
 const state = ref<'loading' | 'ready' | 'locked' | 'error'>('loading')
 const scroller = ref<HTMLElement | null>(null)
 const toolbar = ref<InstanceType<typeof EditorToolbar> | null>(null)
+const signatures = ref<SavedSignature[]>([])
+const signaturePickerOpen = ref(false)
+const signaturePickerLoading = ref(false)
 
 const saving = ref<null | { stage: 'building' | 'uploading' | 'processing'; progress: number }>(null)
 const savedRevision = ref(0)
@@ -72,6 +75,7 @@ async function open(resumeDraft = true) {
     const tool = route.query.tool
     if (typeof tool === 'string') {
       if (tool === 'image') toolbar.value?.pickImage()
+      else if (tool === 'signature') void showSignaturePicker()
       else editor.setTool(tool as ToolId)
     }
   } catch (error) {
@@ -183,6 +187,30 @@ async function addImage(file: File) {
     await editor.addImage(dataUrl)
   } catch {
     ui.toast(t('upload.unsupported'), 'error')
+  }
+}
+
+async function showSignaturePicker() {
+  signaturePickerOpen.value = true
+  signaturePickerLoading.value = true
+  try {
+    signatures.value = await signaturesApi.list()
+  } catch (error) {
+    signaturePickerOpen.value = false
+    ui.toast(toApiError(error, t('common.genericError')).message, 'error')
+  } finally {
+    signaturePickerLoading.value = false
+  }
+}
+
+async function insertSignature(signature: SavedSignature) {
+  try {
+    const image = await signaturesApi.image(signature.id)
+    const extension = image.type === 'image/jpeg' ? 'jpg' : image.type === 'image/webp' ? 'webp' : 'png'
+    await addImage(new File([image], `${signature.name}.${extension}`, { type: image.type }))
+    signaturePickerOpen.value = false
+  } catch (error) {
+    ui.toast(toApiError(error, t('common.genericError')).message, 'error')
   }
 }
 
@@ -324,7 +352,7 @@ const saveLabel = computed(() => {
       </header>
 
       <div class="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <EditorToolbar ref="toolbar" :editor="editor" @image="addImage" />
+        <EditorToolbar ref="toolbar" :editor="editor" @image="addImage" @signature="showSignaturePicker" />
 
         <div ref="scroller" class="relative min-h-0 min-w-0 flex-1 overflow-auto bg-[#e9edf4]" @scroll.passive="onScroll">
           <div v-if="state === 'loading'" class="absolute inset-0 grid place-items-center"><LoaderCircle :size="28" class="animate-spin text-primary-500" /></div>
@@ -352,5 +380,38 @@ const saveLabel = computed(() => {
         <EditorProperties :editor="editor" class="max-lg:max-h-64 max-lg:border-l-0 max-lg:border-t" />
       </div>
     </template>
+
+    <div v-if="signaturePickerOpen" class="fixed inset-0 z-[70] grid place-items-center bg-navy-950/55 p-4" @click.self="signaturePickerOpen = false">
+      <section
+        role="dialog"
+        aria-modal="true"
+        :aria-label="t('editor.chooseSignature')"
+        class="w-full max-w-lg overflow-hidden rounded-xl border border-line bg-surface shadow-pop"
+      >
+        <header class="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 class="section-title">{{ t('editor.chooseSignature') }}</h2>
+          <button type="button" class="grid size-8 place-items-center rounded-md text-ink-muted hover:bg-canvas" :aria-label="t('common.close')" @click="signaturePickerOpen = false">×</button>
+        </header>
+        <div class="max-h-[60vh] overflow-y-auto p-4">
+          <div v-if="signaturePickerLoading" class="py-8 text-center text-sm text-ink-muted">{{ t('common.loading') }}</div>
+          <div v-else-if="!signatures.length" class="space-y-4 py-6 text-center">
+            <p class="text-sm text-ink-muted">{{ t('editor.noSignatures') }}</p>
+            <AppButton to="/settings" variant="secondary">{{ t('nav.settings') }}</AppButton>
+          </div>
+          <div v-else class="grid gap-2 sm:grid-cols-2">
+            <button
+              v-for="signature in signatures"
+              :key="signature.id"
+              type="button"
+              class="flex min-h-24 flex-col items-center justify-center gap-2 rounded-lg border border-line p-3 text-center transition hover:border-primary-300 hover:bg-primary-50"
+              @click="insertSignature(signature)"
+            >
+              <img :src="signature.image_url" :alt="signature.name" class="h-12 max-w-full object-contain" />
+              <span class="max-w-full truncate text-xs font-medium text-ink">{{ signature.name }}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </template>

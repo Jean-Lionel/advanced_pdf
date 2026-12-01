@@ -122,7 +122,8 @@ const stage = computed(() => {
         <div>
           <p class="text-[15px] font-semibold">{{ t('runner.done') }}</p>
           <p class="text-[13px] text-ink-muted">
-            <template v-if="task.result.already_optimized">{{ t('compress.alreadyOptimized') }}</template>
+            <template v-if="task.result.already_optimized">{{ t('pdfProcessingTool.alreadyOptimized') }}</template>
+            <template v-else-if="task.tool === 'extract-images' && task.result.images === 0">{{ t('runner.noImages') }}</template>
             <template v-else>{{ t('runner.savedIn', { n: task.outputs.length }, task.outputs.length) }}</template>
           </p>
         </div>
@@ -180,7 +181,7 @@ const stage = computed(() => {
         </div>
       </div>
       <div class="mt-5 flex flex-wrap gap-2">
-        <AppButton v-if="task.status === 'failed'" :icon="RotateCcw" @click="retry">{{ t('common.retry') }}</AppButton>
+        <AppButton v-if="task.status === 'failed' && !['add-watermark', 'protect-pdf', 'unlock-pdf'].includes(task.tool)" :icon="RotateCcw" @click="retry">{{ t('common.retry') }}</AppButton>
         <AppButton variant="secondary" @click="emit('restart')">{{ t('runner.backToOptions') }}</AppButton>
       </div>
     </div>

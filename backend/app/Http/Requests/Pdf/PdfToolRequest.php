@@ -44,6 +44,16 @@ abstract class PdfToolRequest extends FormRequest
         return [DocumentKind::Pdf];
     }
 
+    protected function allowsEncryptedPdf(): bool
+    {
+        return false;
+    }
+
+    protected function allowsUnreadablePdf(): bool
+    {
+        return false;
+    }
+
     protected function ownedDocument(): Exists
     {
         return Rule::exists('documents', 'id')
@@ -62,7 +72,12 @@ abstract class PdfToolRequest extends FormRequest
                     $validator->errors()->add('document_id', __('processing.errors.document_missing'));
                 } elseif (! in_array($document->kind, $this->acceptedKinds(), true)) {
                     $validator->errors()->add('document_id', __('processing.errors.not_pdf').' ('.$document->name.')');
-                } elseif ($document->kind === DocumentKind::Pdf && $this->pageCount($document) === null) {
+                } elseif (
+                    $document->kind === DocumentKind::Pdf
+                    && $this->pageCount($document) === null
+                    && ! ($this->allowsEncryptedPdf() && $this->isLocked($document))
+                    && ! ($this->allowsUnreadablePdf() && ! $this->isLocked($document))
+                ) {
                     $key = $this->isLocked($document) ? 'encrypted' : 'unreadable';
                     $validator->errors()->add('document_id', __("processing.errors.{$key}").' ('.$document->name.')');
                 }

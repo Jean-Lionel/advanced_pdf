@@ -14,13 +14,15 @@ class ProcessingTaskResource extends JsonResource
     {
         $inputs = $this->documents($this->input_document_ids ?? [], $request, withFlags: false);
         $outputs = $this->documents($this->output_document_ids ?? [], $request, withFlags: true);
+        $options = $this->options ?? [];
+        unset($options['password_ciphertext'], $options['overlay_path']);
 
         return [
             'id' => $this->id,
             'tool' => $this->tool,
             'status' => $this->status->value,
             'progress' => $this->progress,
-            'options' => $this->options ?? (object) [],
+            'options' => $options ?: (object) [],
             'result' => $this->result ?? (object) [],
             'error_code' => $this->error_code,
             'error_message' => $this->error_message,

@@ -7,11 +7,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Pdf\CompressRequest;
 use App\Http\Requests\Pdf\EditRequest;
 use App\Http\Requests\Pdf\MergeRequest;
+use App\Http\Requests\Pdf\OptimizeRequest;
 use App\Http\Requests\Pdf\OrganizeRequest;
 use App\Http\Requests\Pdf\PageSelectionRequest;
-use App\Http\Requests\Pdf\PhaseFiveRequest;
+use App\Http\Requests\Pdf\PasswordPdfRequest;
 use App\Http\Requests\Pdf\PdfToolRequest;
+use App\Http\Requests\Pdf\PhaseFiveRequest;
+use App\Http\Requests\Pdf\RepairRequest;
+use App\Http\Requests\Pdf\SinglePdfRequest;
 use App\Http\Requests\Pdf\SplitRequest;
+use App\Http\Requests\Pdf\WatermarkRequest;
 use App\Http\Resources\ProcessingTaskResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
@@ -50,6 +55,43 @@ class PdfToolController extends Controller
     public function compress(CompressRequest $request): JsonResponse
     {
         return $this->run($request, 'compress-pdf');
+    }
+
+    public function optimize(OptimizeRequest $request): JsonResponse
+    {
+        return $this->run($request, 'optimize-pdf');
+    }
+
+    public function repair(RepairRequest $request): JsonResponse
+    {
+        return $this->run($request, 'repair-pdf');
+    }
+
+    public function singlePdf(SinglePdfRequest $request, string $tool): JsonResponse
+    {
+        return $this->run($request, $tool);
+    }
+
+    public function passwordTool(PasswordPdfRequest $request, string $tool): JsonResponse
+    {
+        return $this->run($request, $tool);
+    }
+
+    public function watermark(WatermarkRequest $request): JsonResponse
+    {
+        $disk = Storage::disk((string) config('pdf.disk'));
+        $path = $request->file('overlay')->storeAs(
+            'overlays/'.$request->user()->id,
+            Str::ulid().'.pdf',
+            ['disk' => config('pdf.disk')],
+        );
+
+        try {
+            return $this->run($request, 'add-watermark', ['overlay_path' => $path]);
+        } catch (Throwable $exception) {
+            $disk->delete($path);
+            throw $exception;
+        }
     }
 
     /** Phase 5 conversions share ownership/type validation and the queued task pipeline. */

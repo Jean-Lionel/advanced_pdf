@@ -69,7 +69,7 @@ function summary(task: ProcessingTask) {
     return task.error_code && te(`processingErrors.${task.error_code}`) ? t(`processingErrors.${task.error_code}`) : (task.error_message ?? '')
   }
   if (task.status !== 'completed') return `${task.progress}%`
-  if (task.result.already_optimized) return t('compress.alreadyOptimized')
+  if (task.result.already_optimized) return t('pdfProcessingTool.alreadyOptimized')
   if (task.tool === 'compress-pdf' && task.result.original_bytes) {
     return `${bytes(task.result.original_bytes)} → ${bytes(task.result.output_bytes ?? 0)} (−${number(task.result.reduction_percent ?? 0)} %)`
   }

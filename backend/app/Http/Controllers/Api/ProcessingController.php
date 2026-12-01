@@ -12,6 +12,7 @@ use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -54,12 +55,22 @@ class ProcessingController extends Controller
         }
 
         // A running job notices the cancellation at its next checkpoint and discards its work.
+        $wasPending = $model->status === ProcessingStatus::Pending;
         $model->forceFill([
             'status' => ProcessingStatus::Cancelled,
             'error_code' => 'cancelled',
             'error_message' => __('processing.errors.cancelled'),
             'finished_at' => now(),
         ])->save();
+        if ($wasPending) {
+            $options = $model->options ?? [];
+            unset($options['password_ciphertext']);
+            if ($overlay = data_get($options, 'overlay_path')) {
+                Storage::disk((string) config('pdf.disk'))->delete($overlay);
+                unset($options['overlay_path']);
+            }
+            $model->forceFill(['options' => $options ?: null])->save();
+        }
 
         return new ProcessingTaskResource($model);
     }
@@ -69,7 +80,7 @@ class ProcessingController extends Controller
     {
         $model = $this->find($request, $task);
         // Editor saves upload a one-off overlay that is deleted after use: they cannot be replayed.
-        if ($model->tool === 'edit-pdf') {
+        if (in_array($model->tool, ['edit-pdf', 'add-watermark', 'protect-pdf', 'unlock-pdf'], true)) {
             throw ValidationException::withMessages(['task' => __('processing.errors.not_retryable')]);
         }
         $available = Document::where('user_id', $request->user()->id)->whereIn('id', $model->input_document_ids ?? [])->count();
