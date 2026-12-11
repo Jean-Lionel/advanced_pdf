@@ -1,24 +1,25 @@
-# Local development services for Advanced PDF.
-# Usage: docker compose up -d
+# Advanced PDF in one container: MariaDB + Laravel API + queue worker + Vite.
+# Usage: docker compose up --build    then open http://localhost:5180
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: advanced-pdf-mysql
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: advanced_pdf
-      MYSQL_USER: advanced_pdf
-      MYSQL_PASSWORD: advanced_pdf
+  app:
+    build: ./docker/app
+    container_name: advanced-pdf
     ports:
-      - "127.0.0.1:3307:3306"
+      - "127.0.0.1:5180:5173"
+    environment:
+      # Real env vars win over backend/.env, so the same .env works outside Docker.
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      VITE_API_PROXY: http://127.0.0.1:8000
+      FRONTEND_URL: http://localhost:5180
+      SANCTUM_STATEFUL_DOMAINS: localhost:5180,127.0.0.1:5180
     volumes:
-      - mysql-data:/var/lib/mysql
-      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot"]
-      interval: 5s
-      retries: 20
+      - ./:/app
+      - db-data:/var/lib/mysql
+      - vendor:/app/backend/vendor
+      - node-modules:/app/frontend/node_modules
 
 volumes:
-  mysql-data:
+  db-data:
+  vendor:
+  node-modules:
