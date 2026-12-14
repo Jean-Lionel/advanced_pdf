@@ -2,6 +2,10 @@
 # Starts MariaDB, prepares the app on first run, then runs API + queue + Vite.
 set -e
 
+# FRONTEND_MODE=build (default): npm install + npm run build, then serve the build (vite preview).
+# FRONTEND_MODE=dev: Vite dev server with hot reload.
+FRONTEND_MODE="${FRONTEND_MODE:-build}"
+
 # 1. Database
 if [ ! -d /var/lib/mysql/mysql ]; then
   mariadb-install-db --user=mysql --datadir=/var/lib/mysql >/dev/null
@@ -35,14 +39,21 @@ else
   php artisan migrate --force
 fi
 
-# 3. Frontend
+# 3. Frontend: reinstall dependencies and rebuild on every start so code changes are applied.
 cd /app/frontend
 npm install
+if [ "$FRONTEND_MODE" != "dev" ]; then
+  npm run build
+fi
 
 # 4. Run everything (stops all if one dies)
 cd /app/backend
 php artisan serve --host=127.0.0.1 --port=8000 &
 php artisan queue:listen --tries=1 --timeout=0 &
-(cd /app/frontend && npm run dev -- --host 0.0.0.0) &
+if [ "$FRONTEND_MODE" = "dev" ]; then
+  (cd /app/frontend && npm run dev -- --host 0.0.0.0) &
+else
+  (cd /app/frontend && npm run preview -- --host 0.0.0.0) &
+fi
 wait -n
 exit $?

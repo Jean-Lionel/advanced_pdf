@@ -1,5 +1,6 @@
-# Advanced PDF in one container: MariaDB + Laravel API + queue worker + Vite.
+# Advanced PDF in one container: MariaDB + Laravel API + queue worker + frontend.
 # Usage: docker compose up --build    then open http://localhost:5180
+# Each start runs npm install + npm run build, so frontend changes are always applied.
 services:
   app:
     build: ./docker/app
@@ -11,6 +12,9 @@ services:
       DB_HOST: 127.0.0.1
       DB_PORT: "3306"
       VITE_API_PROXY: http://127.0.0.1:8000
+      # build: npm install + npm run build, served by vite preview (default).
+      # dev: Vite dev server with hot reload.
+      FRONTEND_MODE: build
       # Domains served through Nginx, comma separated (e.g. sodja.advanceditb.com).
       VITE_ALLOWED_HOSTS: ""
       FRONTEND_URL: http://localhost:5180
