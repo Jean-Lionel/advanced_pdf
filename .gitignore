@@ -2,3 +2,6 @@
 .idea/
 .vscode/
 *.log
+
+# Each server keeps its own copy (see docker-compose.example.yml)
+docker-compose.yml

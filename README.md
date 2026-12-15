@@ -142,11 +142,20 @@ utilisent la file de traitements persistante existante. Les outils serveur néce
 sudo apt install poppler-utils qpdf ghostscript
 ```
 
-## Installation
+## Lancer avec Docker (tout dans un conteneur)
 
 ```bash
-# 1. Base de données (MySQL 8 sur le port 3307, + base de test)
-docker compose up -d
+cp docker-compose.example.yml docker-compose.yml   # une seule fois, puis adaptez-le
+docker compose up -d --build
+```
+
+Ouvrez **http://localhost:5180**. `docker-compose.yml` est ignoré par git : chaque serveur garde ses propres
+réglages (domaine, `FRONTEND_URL`, etc.). Sur un serveur public, gardez `FRONTEND_MODE: build`.
+
+## Installation (sans Docker)
+
+```bash
+# 1. Base de données : votre serveur MySQL 8 (adaptez DB_* dans backend/.env)
 
 # 2. API
 cd backend
