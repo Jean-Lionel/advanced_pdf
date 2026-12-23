@@ -31,6 +31,8 @@ class LibreOfficeEngine extends BinaryEngine
         $this->run([
             '--headless', '--nologo', '--nodefault', '--nolockcheck',
             '-env:UserInstallation=file://'.$workDirectory.'/lo-profile',
+            // Without this filter PDFs open in Draw, which cannot write Word files.
+            ...($format === 'docx' && strtolower(pathinfo($input, PATHINFO_EXTENSION)) === 'pdf' ? ['--infilter=writer_pdf_import'] : []),
             '--convert-to', $target, '--outdir', $outputDirectory, $input,
         ], workingDirectory: $workDirectory, timeout: 300, environment: ['XDG_CACHE_HOME' => $cache]);
 
