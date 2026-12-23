@@ -15,12 +15,19 @@ SPA de première partie : **cookie de session Sanctum + jeton CSRF**.
 |---|---|---|---|
 | POST | `/auth/register` | `name, email, password, password_confirmation, locale?` | `201 {data: User}`, session ouverte |
 | POST | `/auth/login` | `email, password, remember?` | `{data: User}`. 5 essais par minute (email + IP), puis `429` |
-| POST | `/auth/logout` | — | `204` |
+| POST | `/auth/guest` | — | `{data: User}` avec `is_guest: true` : session temporaire sans compte (limitée par adresse IP). Renvoie l'utilisateur courant s'il existe |
+| GET | `/auth/providers` | — | `{data: ["google", "github"]}` : fournisseurs configurés |
+| GET | `/auth/{google\|github}/redirect` | `redirect?, locale?` | Navigation pleine page vers le fournisseur |
+| GET | `/auth/{google\|github}/callback` | — | Ouvre la session, puis redirige vers l'interface (`/login?error=…` en cas d'échec) |
+| POST | `/auth/logout` | — | `204`. Pour un visiteur, supprime aussi ses fichiers |
 | GET | `/auth/user` | — | `{data: User}` ou `401` |
 | POST | `/auth/forgot-password` | `email` | `200` avec un message identique que le compte existe ou non |
 | POST | `/auth/reset-password` | `token, email, password, password_confirmation` | `200` ou `422` |
 | PATCH | `/profile` | `name?, email?, locale?, company?, job_title?, phone?, timezone?` | `{data: User}` |
 | PUT | `/profile/password` | `current_password, password, password_confirmation` | `200` ; les autres sessions sont déconnectées |
+
+`/auth/register`, `/auth/login` et la connexion sociale rattachent au compte les fichiers de la session invité en cours.
+Un visiteur reçoit `403` sur les routes réservées aux comptes (profil, tableau de bord, dossiers, étiquettes, workflows, lots, administration).
 
 ## Documents
 

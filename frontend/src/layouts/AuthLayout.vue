@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterView } from 'vue-router'
+import { RouterLink, RouterView } from 'vue-router'
 import { Check, Languages, ShieldCheck } from 'lucide-vue-next'
 import AppLogo from '@/components/layout/AppLogo.vue'
 import { setLocale } from '@/i18n'
@@ -14,7 +14,7 @@ const points = computed(() => (tm('auth.panelPoints') as unknown[]).map((p) => r
   <div class="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
     <div class="flex flex-col px-4 py-6 sm:px-10">
       <div class="flex items-center justify-between">
-        <AppLogo :dark="false" />
+        <RouterLink to="/" :aria-label="t('home.back')"><AppLogo :dark="false" /></RouterLink>
         <button type="button" class="inline-flex h-9 items-center gap-2 rounded-md px-3 text-[13px] font-medium text-ink-muted hover:bg-ink/5 hover:text-ink" @click="setLocale(locale === 'fr' ? 'en' : 'fr')">
           <Languages :size="16" />
           {{ locale === 'fr' ? 'English' : 'Français' }}

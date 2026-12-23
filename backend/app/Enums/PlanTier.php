@@ -4,6 +4,8 @@ namespace App\Enums;
 
 enum PlanTier: string
 {
+    /** Visitors without an account. */
+    case Guest = 'guest';
     case Free = 'free';
     case Premium = 'premium';
     case Enterprise = 'enterprise';

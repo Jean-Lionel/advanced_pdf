@@ -9,6 +9,7 @@ import { processingApi } from '@/api'
 import { toApiError } from '@/api/http'
 import { useFormat } from '@/composables/useFormat'
 import { TOOL_ICONS } from '@/data/tools'
+import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useUiStore } from '@/stores/ui'
 import type { ProcessingTask } from '@/types'
@@ -21,6 +22,7 @@ const emit = defineEmits<{ restart: []; retried: [task: ProcessingTask] }>()
 
 const { t, te } = useI18n()
 const { bytes, number } = useFormat()
+const auth = useAuthStore()
 const library = useLibraryStore()
 const ui = useUiStore()
 
@@ -124,6 +126,7 @@ const stage = computed(() => {
           <p class="text-[13px] text-ink-muted">
             <template v-if="task.result.already_optimized">{{ t('pdfProcessingTool.alreadyOptimized') }}</template>
             <template v-else-if="task.tool === 'extract-images' && task.result.images === 0">{{ t('runner.noImages') }}</template>
+            <template v-else-if="!auth.isMember">{{ t('guest.ready', { n: task.outputs.length }, task.outputs.length) }}</template>
             <template v-else>{{ t('runner.savedIn', { n: task.outputs.length }, task.outputs.length) }}</template>
           </p>
         </div>
@@ -155,7 +158,7 @@ const stage = computed(() => {
         <AppButton variant="secondary" :icon="RotateCcw" @click="emit('restart')">{{ t('runner.again') }}</AppButton>
       </div>
 
-      <div v-if="task.outputs.length === 1 && nextTools.length" class="border-t border-line bg-canvas/50 px-6 py-4">
+      <div v-if="task.outputs.length === 1 && task.outputs[0]!.kind === 'pdf' && nextTools.length" class="border-t border-line bg-canvas/50 px-6 py-4">
         <p class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink-subtle"><Sparkles :size="13" />{{ t('runner.continueWith') }}</p>
         <div class="mt-2.5 flex flex-wrap gap-2">
           <RouterLink

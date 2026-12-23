@@ -28,6 +28,10 @@ class StartProcessingTask
             throw ValidationException::withMessages(['tool' => __('processing.errors.tool_unavailable')]);
         }
 
+        if ($user->isGuest() && $this->tools->accountOnly($tool)) {
+            throw ValidationException::withMessages(['tool' => __('auth.account_required')]);
+        }
+
         $limit = $user->activeSubscription?->daily_task_limit ?? $user->plan()->limits()['daily_task_limit'];
         if ($limit !== null && $user->processingTasks()->where('created_at', '>=', today())->count() >= $limit) {
             throw ValidationException::withMessages(['tool' => __('processing.errors.daily_limit')])->status(429);

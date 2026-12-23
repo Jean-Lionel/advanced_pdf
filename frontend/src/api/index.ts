@@ -6,9 +6,11 @@ import type {
   DocumentItem,
   Folder,
   Paginated,
+  PlanLimits,
   PlanTier,
   ProcessingTask,
   SavedSignature,
+  SocialProvider,
   Tag,
   Tool,
   ToolCategory,
@@ -26,6 +28,14 @@ export const authApi = {
   async register(payload: { name: string; email: string; password: string; password_confirmation: string; locale: string }) {
     await ensureCsrfCookie()
     return (await http.post<Data<User>>('/auth/register', payload)).data.data
+  },
+  /** Starts (or resumes) a temporary session for a visitor without an account. */
+  async guest() {
+    await ensureCsrfCookie()
+    return (await http.post<Data<User>>('/auth/guest')).data.data
+  },
+  async providers() {
+    return (await http.get<Data<SocialProvider[]>>('/auth/providers')).data.data
   },
   async logout() {
     await http.post('/auth/logout')
@@ -159,7 +169,7 @@ export const signaturesApi = {
 
 export const toolsApi = {
   async list() {
-    return (await http.get<{ categories: ToolCategory[]; tools: Tool[]; favorites: string[] }>('/tools')).data
+    return (await http.get<{ categories: ToolCategory[]; tools: Tool[]; favorites: string[]; guest: PlanLimits & { ttl_minutes: number }; free: PlanLimits }>('/tools')).data
   },
   async toggleFavorite(slug: string) {
     return (await http.post<{ is_favorite: boolean }>(`/tools/${slug}/favorite`)).data.is_favorite

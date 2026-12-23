@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\PlanTier;
 use App\Http\Controllers\Controller;
 use App\Models\Favorite;
 use App\Pdf\ToolRegistry;
@@ -12,17 +13,22 @@ class ToolController extends Controller
 {
     public function __construct(private readonly ToolRegistry $tools) {}
 
-    /** The tool catalogue with each tool's real status on this server, and the user's favourite tools. */
+    /** Public: the tool catalogue with each tool's real status on this server, and the user's favourite tools. */
     public function index(Request $request): JsonResponse
     {
-        $favorites = $request->user()->favorites()
+        $favorites = $request->user()?->favorites()
             ->where('favoritable_type', Favorite::TYPE_TOOL)
-            ->pluck('favoritable_id');
+            ->pluck('favoritable_id') ?? [];
 
         return response()->json([
             'categories' => $this->tools->categories(),
             'tools' => $this->tools->all(),
             'favorites' => $favorites,
+            'guest' => [
+                'ttl_minutes' => (int) config('pdf.guest.ttl_minutes'),
+                ...PlanTier::Guest->limits(),
+            ],
+            'free' => PlanTier::Free->limits(),
         ]);
     }
 

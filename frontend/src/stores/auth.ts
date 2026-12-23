@@ -9,6 +9,9 @@ export const useAuthStore = defineStore('auth', () => {
   const checked = ref(false)
 
   const isAuthenticated = computed(() => user.value !== null)
+  /** Has a real account, as opposed to a visitor with a temporary session. */
+  const isMember = computed(() => user.value !== null && !user.value.is_guest)
+  const isGuest = computed(() => user.value?.is_guest === true)
   const initials = computed(() =>
     (user.value?.name ?? '')
       .split(/\s+/)
@@ -34,6 +37,14 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  let starting: Promise<void> | null = null
+  /** Gives visitors a temporary session, created only when they bring their first file. */
+  function ensureSession(): Promise<void> {
+    if (user.value) return Promise.resolve()
+    starting ??= authApi.guest().then(setUser).finally(() => (starting = null))
+    return starting
+  }
+
   async function login(email: string, password: string, remember: boolean) {
     setUser(await authApi.login({ email, password, remember }))
   }
@@ -55,5 +66,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, checked, isAuthenticated, initials, setUser, fetchUser, login, register, logout, clear }
+  return { user, checked, isAuthenticated, isMember, isGuest, initials, ensureSession, setUser, fetchUser, login, register, logout, clear }
 })

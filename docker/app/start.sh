@@ -50,6 +50,8 @@ fi
 cd /app/backend
 php artisan serve --host=127.0.0.1 --port=8000 &
 php artisan queue:listen --tries=1 --timeout=0 &
+# Scheduled clean-up, including the files of visitors without an account.
+php artisan schedule:work >/dev/null &
 if [ "$FRONTEND_MODE" = "dev" ]; then
   (cd /app/frontend && npm run dev -- --host 0.0.0.0) &
 else

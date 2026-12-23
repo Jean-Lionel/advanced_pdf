@@ -6,7 +6,7 @@ import {
   PanelTop, PenLine, Presentation, RotateCw, Scaling, ScanText, Scissors, ShieldCheck, Signature,
   Stamp, Tags, Type, Wrench, Sparkles, ArrowLeftRight, Layers2,
 } from 'lucide-vue-next'
-import type { ToolCategory } from '@/types'
+import type { DocumentKind, ToolCategory } from '@/types'
 
 /** Icon per tool slug (names and descriptions live in the i18n files). */
 export const TOOL_ICONS: Record<string, Component> = {
@@ -70,3 +70,18 @@ export const CATEGORY_META: Record<ToolCategory, { icon: Component; chip: string
 
 /** Quick actions on the dashboard, in display order. */
 export const QUICK_ACTIONS = ['edit-pdf', 'sign-pdf', 'merge-pdf', 'compress-pdf', 'pdf-to-word', 'split-pdf']
+
+const NEXT_FOR_KIND: Partial<Record<DocumentKind, string[]>> = {
+  pdf: ['edit-pdf', 'sign-pdf', 'compress-pdf', 'pdf-to-word', 'split-pdf', 'organize-pages', 'protect-pdf', 'pdf-to-jpg'],
+  image: ['image-to-pdf'],
+  word: ['word-to-pdf'],
+  excel: ['excel-to-pdf'],
+  powerpoint: ['powerpoint-to-pdf'],
+}
+
+/** Tools to offer for files brought on the home page. Several files can only be combined. */
+export function suggestedTools(kinds: DocumentKind[]): string[] {
+  if (kinds.length === 1) return NEXT_FOR_KIND[kinds[0]!] ?? []
+  if (!kinds.length || !kinds.every((kind) => kind === 'pdf' || kind === 'image')) return []
+  return kinds.every((kind) => kind === 'image') ? ['image-to-pdf', 'merge-pdf'] : ['merge-pdf']
+}

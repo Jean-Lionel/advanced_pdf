@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\PdfToolController;
 use App\Http\Controllers\Api\ProcessingController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SignatureController;
+use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\ToolController;
 use App\Http\Controllers\Api\WorkflowController;
@@ -20,6 +21,9 @@ use Illuminate\Support\Facades\Route;
 | Authentication (SPA session cookies via Sanctum). Fetch /sanctum/csrf-cookie first.
 */
 Route::prefix('auth')->group(function () {
+    Route::get('providers', [SocialAuthController::class, 'providers']);
+    Route::post('guest', [AuthController::class, 'guest'])->middleware('throttle:guest');
+
     Route::middleware('throttle:auth')->group(function () {
         Route::post('register', [AuthController::class, 'register']);
         Route::post('login', [AuthController::class, 'login']);
@@ -33,6 +37,9 @@ Route::prefix('auth')->group(function () {
     });
 });
 
+// Public: the home page shows the catalogue to everyone.
+Route::get('tools', [ToolController::class, 'index'])->middleware('throttle:api');
+
 /*
 | Signed, short-lived download links (no session needed).
 */
@@ -40,11 +47,14 @@ Route::get('documents/{document}/signed-download', [DocumentController::class, '
     ->middleware(['signed:relative', 'throttle:60,1'])
     ->name('documents.signed-download');
 
+/*
+| Signed-in users and temporary visitors. 'registered' marks what needs a real account.
+*/
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
-    Route::get('dashboard', DashboardController::class);
+    Route::get('dashboard', DashboardController::class)->middleware('registered');
 
-    Route::patch('profile', [ProfileController::class, 'update']);
-    Route::put('profile/password', [ProfileController::class, 'updatePassword']);
+    Route::patch('profile', [ProfileController::class, 'update'])->middleware('registered');
+    Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('registered');
 
     Route::get('signatures', [SignatureController::class, 'index']);
     Route::post('signatures', [SignatureController::class, 'store']);
@@ -53,8 +63,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::put('signatures/{signature}/default', [SignatureController::class, 'makeDefault']);
     Route::delete('signatures/{signature}', [SignatureController::class, 'destroy']);
 
-    Route::get('tools', [ToolController::class, 'index']);
-    Route::post('tools/{slug}/favorite', [ToolController::class, 'toggleFavorite']);
+    Route::post('tools/{slug}/favorite', [ToolController::class, 'toggleFavorite'])->middleware('registered');
 
     // Documents
     Route::get('documents', [DocumentController::class, 'index']);
@@ -74,7 +83,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('documents/{document}/link', [DocumentController::class, 'temporaryLink']);
     Route::post('documents/{document}/opened', [DocumentController::class, 'markOpened']);
     Route::post('documents/{document}/favorite', [DocumentController::class, 'toggleFavorite']);
-    Route::put('documents/{document}/tags', [DocumentController::class, 'syncTags']);
+    Route::put('documents/{document}/tags', [DocumentController::class, 'syncTags'])->middleware('registered');
 
     // Editor autosave and version history
     Route::get('documents/{document}/draft', [DocumentDraftController::class, 'show']);
@@ -86,9 +95,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     // Folders & tags
     Route::get('folders', [FolderController::class, 'index']);
-    Route::post('folders', [FolderController::class, 'store']);
-    Route::patch('folders/{folder}', [FolderController::class, 'update']);
-    Route::delete('folders/{folder}', [FolderController::class, 'destroy']);
+    Route::post('folders', [FolderController::class, 'store'])->middleware('registered');
+    Route::patch('folders/{folder}', [FolderController::class, 'update'])->middleware('registered');
+    Route::delete('folders/{folder}', [FolderController::class, 'destroy'])->middleware('registered');
 
     Route::get('tags', [TagController::class, 'index']);
     Route::delete('tags/{tag}', [TagController::class, 'destroy']);
@@ -120,15 +129,15 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     // Processing tasks
     Route::get('processing', [ProcessingController::class, 'index']);
-    Route::post('processing/batch', [WorkflowController::class, 'batch'])->middleware('throttle:pdf-tools');
+    Route::post('processing/batch', [WorkflowController::class, 'batch'])->middleware(['registered', 'throttle:pdf-tools']);
     Route::get('processing/{task}', [ProcessingController::class, 'show']);
     Route::post('processing/{task}/cancel', [ProcessingController::class, 'cancel']);
     Route::post('processing/{task}/retry', [ProcessingController::class, 'retry'])->middleware('throttle:pdf-tools');
     Route::get('processing/{task}/download', [ProcessingController::class, 'download'])->name('processing.download');
 
-    Route::apiResource('workflows', WorkflowController::class)->except(['show']);
+    Route::apiResource('workflows', WorkflowController::class)->except(['show'])->middleware('registered');
     Route::post('workflows/{workflow}/steps/{position}/run', [WorkflowController::class, 'runStep'])
-        ->whereNumber('position')->middleware('throttle:pdf-tools');
+        ->whereNumber('position')->middleware(['registered', 'throttle:pdf-tools']);
 
     Route::middleware('can:admin')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'index']);

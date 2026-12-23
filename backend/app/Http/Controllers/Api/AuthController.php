@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\PlanTier;
+use App\Actions\Accounts\ClaimGuest;
+use App\Actions\Accounts\CreateAccount;
+use App\Actions\Accounts\PurgeGuest;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
-use App\Models\Subscription;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Auth\Events\PasswordReset;
@@ -16,7 +17,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
@@ -24,25 +24,38 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly ActivityLogger $activity) {}
+    public function __construct(
+        private readonly ActivityLogger $activity,
+        private readonly CreateAccount $accounts,
+        private readonly ClaimGuest $claim,
+    ) {}
+
+    /** Starts a temporary session so a visitor can use the tools without an account. */
+    public function guest(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if ($user === null) {
+            $user = $this->accounts->guest();
+            Auth::guard('web')->login($user);
+            $request->session()->regenerate();
+        }
+
+        return (new UserResource($user->load('profile', 'activeSubscription')))->response()->setStatusCode(200);
+    }
 
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = DB::transaction(function () use ($request) {
-            $user = User::create([
-                ...$request->safe()->only(['name', 'email', 'password']),
-                'locale' => $request->input('locale', app()->getLocale()),
-            ]);
-            $user->profile()->create([]);
-            $user->subscriptions()->create(Subscription::attributesFor(PlanTier::Free));
-
-            return $user;
-        });
+        $guest = $request->user();
+        $user = $this->accounts->handle([
+            ...$request->safe()->only(['name', 'email', 'password']),
+            'locale' => $request->input('locale', app()->getLocale()),
+        ]);
 
         event(new Registered($user));
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
+        $this->claim->handle($guest, $user);
 
         $this->activity->log($user, 'auth.registered');
 
@@ -51,17 +64,27 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): UserResource
     {
+        $guest = $request->user();
         $request->authenticate();
         $request->session()->regenerate();
 
         /** @var User $user */
-        $user = $request->user();
+        $user = Auth::guard('web')->user();
+        $this->claim->handle($guest, $user);
+
+        // The password proves ownership: link the Google/GitHub identity that was waiting for it.
+        $pending = $request->session()->pull(SocialAuthController::PENDING);
+        if ($pending !== null && $pending['email'] === Str::lower($user->email)) {
+            SocialAuthController::link($user, $pending['provider'], $pending['id']);
+        }
+
         $this->activity->log($user, 'auth.login');
 
         return new UserResource($user->load('profile', 'activeSubscription'));
     }
 
-    public function logout(Request $request): Response
+    /** Signs out. For a visitor this also deletes their files right away. */
+    public function logout(Request $request, PurgeGuest $purge): Response
     {
         $user = $request->user();
 
@@ -69,7 +92,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        $this->activity->log($user, 'auth.logout');
+        $user->isGuest() ? $purge->handle($user) : $this->activity->log($user, 'auth.logout');
 
         return response()->noContent();
     }

@@ -27,7 +27,7 @@ const { bytes } = useFormat()
 const collapsed = computed(() => props.collapsible && ui.sidebarCollapsed)
 
 const main = computed(() => [
-  { to: '/', label: t('nav.dashboard'), icon: LayoutDashboard, exact: true },
+  { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard, exact: true },
   { to: '/tools', label: t('nav.tools'), icon: LayoutGrid },
   { to: '/documents', label: t('nav.documents'), icon: FolderOpen },
   { to: '/recent', label: t('nav.recent'), icon: Clock },
@@ -71,7 +71,7 @@ const itemClass = computed(() => (collapsed.value ? 'justify-center px-0' : 'gap
     @mouseleave="hideTip"
   >
     <div class="flex h-16 shrink-0 items-center" :class="collapsed ? 'justify-center px-2' : 'justify-between px-5'">
-      <RouterLink to="/" class="rounded-md focus-visible:outline-white" :aria-label="t('nav.dashboard')" @click="ui.drawerOpen = false">
+      <RouterLink to="/dashboard" class="rounded-md focus-visible:outline-white" :aria-label="t('nav.dashboard')" @click="ui.drawerOpen = false">
         <AppLogo :compact="collapsed" />
       </RouterLink>
       <button type="button" class="grid size-9 place-items-center rounded-md text-navy-300 hover:bg-navy-800 hover:text-white lg:hidden" :aria-label="t('nav.closeMenu')" @click="ui.drawerOpen = false">

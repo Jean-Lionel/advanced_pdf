@@ -129,6 +129,27 @@ Le rognage, le redimensionnement, les métadonnées, les signets, la numérotati
 le N-up et Bates sont exécutés dans le navigateur et enregistrés comme nouveaux documents. Les workflows et les lots
 utilisent la file de traitements persistante existante. Les outils serveur nécessitent les binaires Ghostscript et Poppler.
 
+## Utilisation sans compte et connexion Google / GitHub
+
+- **Accueil public (`/`)** : le visiteur dépose un fichier, choisit l'outil et télécharge le résultat, sans inscription.
+  Le tableau de bord des utilisateurs connectés est sur `/dashboard`.
+- Une **session invité** est créée au premier fichier : 200 Mo, 50 Mo par fichier, 30 traitements par jour (réglable, voir
+  `PDF_GUEST_*`). Les fichiers sont supprimés après 2 h d'inactivité par `php artisan guests:purge`, planifiée toutes les
+  10 minutes : **le planificateur doit tourner** (`schedule:work` ou cron `schedule:run`).
+- S'inscrire ou se connecter rattache au compte les fichiers de la session invité.
+- Réservés aux comptes : dossiers, étiquettes, favoris, historique, workflows, lots et HTML vers PDF.
+
+Pour activer la **connexion Google / GitHub**, créez une application OAuth chez chaque fournisseur, puis renseignez
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID` et `GITHUB_CLIENT_SECRET` dans `backend/.env`.
+Un bouton n'apparaît que si ses deux valeurs sont présentes.
+
+| Fournisseur | Où créer l'application | Adresse de retour à déclarer |
+|---|---|---|
+| Google | console.cloud.google.com → API et services → Identifiants → ID client OAuth (application Web) | `{FRONTEND_URL}/api/auth/google/callback` |
+| GitHub | Settings → Developer settings → OAuth Apps | `{FRONTEND_URL}/api/auth/github/callback` |
+
+Si une adresse e-mail non vérifiée possède déjà un compte, son mot de passe est demandé une fois avant de lier les deux.
+
 ## Prérequis
 
 - PHP 8.3+ avec les extensions `pdo_mysql`, `gd`, `fileinfo`, `zip`, `intl`, Composer 2
@@ -188,6 +209,7 @@ La taille maximale réellement acceptée est fixée par `PDF_UPLOAD_MAX_MB` et p
 | `npm run test` (frontend) | Tests unitaires de l'interface |
 | `npm run build` (frontend) | Vérification des types et build de production |
 | `php artisan documents:purge-trash` | Purge la corbeille (planifiée chaque jour, voir `routes/console.php`) |
+| `php artisan guests:purge` | Supprime les visiteurs expirés et leurs fichiers (planifiée toutes les 10 minutes) |
 | `php artisan processing:prune` | Échoue les tâches bloquées, supprime les dossiers temporaires et les tâches de plus de 90 jours (planifiée toutes les heures) |
 | `php artisan schedule:work` | Exécute les tâches planifiées en développement |
 
@@ -199,6 +221,9 @@ La taille maximale réellement acceptée est fixée par `PDF_UPLOAD_MAX_MB` et p
 | `SANCTUM_STATEFUL_DOMAINS` | `localhost:5173,…` | Origines autorisées à utiliser la session |
 | `PDF_UPLOAD_MAX_MB` | `100` | Taille maximale d'un fichier, tous plans confondus |
 | `PDF_QUOTA_{FREE,PREMIUM,ENTERPRISE}_MB` | 1 Go / 20 Go / 200 Go | Quotas de stockage |
+| `TRUSTED_PROXIES` | `127.0.0.1,::1` | Proxys (Nginx, Vite) dont l'adresse IP transmise est acceptée ; nécessaire aux limites par visiteur |
+| `PDF_GUEST_TTL_MINUTES` | `120` | Inactivité avant suppression des fichiers d'un visiteur |
+| `PDF_GUEST_DAILY_TASKS`, `PDF_GUEST_SESSIONS_PER_HOUR` | `30`, `40` | Traitements par jour et par visiteur, nouvelles sessions par heure et par adresse IP |
 | `PDF_TRASH_RETENTION_DAYS` | `30` | Durée de conservation dans la corbeille |
 | `PDF_BIN_*` | noms sur le `PATH` | Chemins des moteurs |
 | `PDF_DISABLED_TOOLS` | vide | Outils désactivés, séparés par des virgules |
