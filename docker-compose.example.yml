@@ -18,9 +18,9 @@ services:
       # dev: Vite dev server with hot reload.
       FRONTEND_MODE: build
       # Domains served through Nginx, comma separated (e.g. sodja.advanceditb.com).
-      VITE_ALLOWED_HOSTS: ""          # e.g. "pdf.example.com"
-      FRONTEND_URL: http://localhost:5180          # e.g. https://pdf.example.com
-      SANCTUM_STATEFUL_DOMAINS: localhost:5180,127.0.0.1:5180   # e.g. pdf.example.com
+      VITE_ALLOWED_HOSTS: "sodja.advanceditb.com"          # e.g. "pdf.example.com"
+      FRONTEND_URL: https://sodja.advanceditb.com          # e.g. https://pdf.example.com
+      SANCTUM_STATEFUL_DOMAINS: sodja.advanceditb.com  # e.g. pdf.example.com
     volumes:
       - ./:/app
       - db-data:/var/lib/mysql
