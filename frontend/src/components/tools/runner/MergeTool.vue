@@ -50,7 +50,7 @@ function add(documents: DocumentItem[]) {
 }
 
 if (props.initialDocumentId) {
-  documentsApi.get(props.initialDocumentId).then((doc) => !doc.deleted_at && add([doc]), () => undefined)
+  Promise.all(props.initialDocumentId.split(',').map((id) => documentsApi.get(id))).then((docs) => add(docs.filter((doc) => !doc.deleted_at)), () => undefined)
 }
 
 function pageCount(entry: Entry) {

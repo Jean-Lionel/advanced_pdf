@@ -24,7 +24,7 @@ class AdminController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
-        $users = User::query()
+        $users = User::query()->whereNull('guest_expires_at')
             ->with(['profile', 'activeSubscription'])
             ->when(($filters['q'] ?? '') !== '', fn ($query) => $query
                 ->where(fn ($query) => $query->where('name', 'like', '%'.$filters['q'].'%')
@@ -34,7 +34,7 @@ class AdminController extends Controller
 
         return response()->json([
             'stats' => [
-                'users' => User::count(),
+                'users' => User::whereNull('guest_expires_at')->count(),
                 'documents' => DB::table('documents')->whereNull('deleted_at')->count(),
                 'tasks' => PdfProcessingTask::count(),
                 'failed_tasks' => PdfProcessingTask::where('status', 'failed')->count(),
@@ -55,10 +55,10 @@ class AdminController extends Controller
 
     public function updateUser(Request $request, int $user): JsonResponse
     {
-        $target = User::findOrFail($user);
+        $target = User::whereNull('guest_expires_at')->findOrFail($user);
         $data = $request->validate([
             'role' => ['sometimes', Rule::enum(UserRole::class)],
-            'plan' => ['sometimes', Rule::enum(PlanTier::class)],
+            'plan' => ['sometimes', Rule::enum(PlanTier::class)->except([PlanTier::Guest])],
         ]);
         DB::transaction(function () use ($target, $data) {
             if (isset($data['role'])) {

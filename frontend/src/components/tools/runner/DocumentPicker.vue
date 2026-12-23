@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, CloudUpload, Lock, Search } from 'lucide-vue-next'
 import DocumentThumb from '@/components/documents/DocumentThumb.vue'
@@ -8,21 +8,26 @@ import AppModal from '@/components/ui/AppModal.vue'
 import { documentsApi } from '@/api'
 import { toApiError } from '@/api/http'
 import { useFormat } from '@/composables/useFormat'
+import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
+import { useUiStore } from '@/stores/ui'
 import type { DocumentItem, DocumentKind } from '@/types'
 
 /**
  * Pick documents from "My documents" or upload new ones from the computer.
+ * Visitors without an account go straight to the file dialog, and may drop files anywhere on the page.
  */
 const props = withDefaults(
-  defineProps<{ open: boolean; multiple?: boolean; kinds?: DocumentKind[]; title?: string; allowLocked?: boolean; allowFailed?: boolean }>(),
-  { multiple: false, kinds: () => ['pdf'], allowLocked: false, allowFailed: false },
+  defineProps<{ open: boolean; multiple?: boolean; kinds?: DocumentKind[]; title?: string; allowLocked?: boolean; allowFailed?: boolean; drop?: boolean }>(),
+  { multiple: false, kinds: () => ['pdf'], allowLocked: false, allowFailed: false, drop: true },
 )
 const emit = defineEmits<{ close: []; select: [documents: DocumentItem[]] }>()
 
 const { t } = useI18n()
 const { bytes, relative } = useFormat()
+const auth = useAuthStore()
 const library = useLibraryStore()
+const ui = useUiStore()
 
 const query = ref('')
 const documents = ref<DocumentItem[]>([])
@@ -41,6 +46,7 @@ const accept = computed(() => {
 })
 
 async function load() {
+  if (!auth.isAuthenticated) return
   loading.value = true
   try {
     const result = await documentsApi.list({
@@ -68,6 +74,7 @@ watch(
     selected.value = new Map()
     uploadError.value = ''
     void load()
+    if (!auth.isMember && !documents.value.length) input.value?.click()
   },
 )
 
@@ -98,11 +105,21 @@ async function onFiles(e: Event) {
   const target = e.target as HTMLInputElement
   const files = Array.from(target.files ?? [])
   target.value = ''
+  await upload(files)
+}
+
+/** Closing the file dialog without a choice leaves nothing to show to a new visitor. */
+function onDialogCancelled() {
+  if (!auth.isMember && !documents.value.length) emit('close')
+}
+
+async function upload(files: File[]) {
   uploadError.value = ''
   for (const file of files) {
-    const row = { name: file.name, progress: 0 }
+    const row = reactive({ name: file.name, progress: 0 })
     uploading.value.push(row)
     try {
+      await auth.ensureSession()
       const doc = await documentsApi.upload(file, null, (ev) => {
         row.progress = ev.total ? Math.round((ev.loaded / ev.total) * 100) : 0
       })
@@ -116,14 +133,42 @@ async function onFiles(e: Event) {
     } catch (error) {
       const apiError = toApiError(error, t('common.genericError'))
       uploadError.value = `${file.name} : ${apiError.errors.file?.[0] ?? apiError.message}`
+      if (!props.open) ui.toast(uploadError.value, 'error')
     } finally {
       uploading.value = uploading.value.filter((r) => r !== row)
     }
   }
 }
+
+async function onPageDrop(event: DragEvent) {
+  const files = Array.from(event.dataTransfer?.files ?? [])
+  if (auth.isMember || !props.drop || !files.length) return
+  event.preventDefault()
+  const extensions = accept.value.split(',')
+  const usable = files.filter((file) => extensions.some((extension) => file.name.toLowerCase().endsWith(extension)))
+  if (!usable.length) {
+    ui.toast(t('guest.wrongType', { types: extensions.join(', ') }), 'error')
+    return
+  }
+  selected.value = new Map()
+  await upload(props.multiple ? usable : usable.slice(0, 1))
+  if (props.multiple && selected.value.size) confirm()
+}
+
+onMounted(() => window.addEventListener('drop', onPageDrop))
+onBeforeUnmount(() => window.removeEventListener('drop', onPageDrop))
 </script>
 
 <template>
+  <input ref="input" type="file" class="hidden" :accept="accept" :multiple="multiple" @change="onFiles" @cancel="onDialogCancelled" />
+
+  <!-- Progress of files dropped on the page while the dialog is closed -->
+  <Teleport to="body">
+    <div v-if="!open && uploading.length" class="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-sm rounded-lg border border-line bg-surface p-4 shadow-pop" role="status">
+      <p v-for="row in uploading" :key="row.name" class="flex justify-between gap-3 text-[13px]"><span class="truncate font-medium">{{ row.name }}</span><span class="tabular-nums text-ink-muted">{{ row.progress }}%</span></p>
+    </div>
+  </Teleport>
+
   <AppModal :open="open" :title="title ?? (multiple ? t('runner.pickDocuments') : t('runner.pickDocument'))" size="lg" @close="emit('close')">
     <div class="flex flex-col gap-3 sm:flex-row">
       <div class="relative flex-1">
@@ -131,7 +176,6 @@ async function onFiles(e: Event) {
         <input v-model="query" type="search" class="field pl-9" :placeholder="t('common.search')" :aria-label="t('common.search')" />
       </div>
       <AppButton variant="secondary" :icon="CloudUpload" @click="input?.click()">{{ t('runner.uploadNew') }}</AppButton>
-      <input ref="input" type="file" class="hidden" :accept="accept" :multiple="multiple" @change="onFiles" />
     </div>
 
     <ul v-if="uploading.length" class="mt-3 space-y-2">

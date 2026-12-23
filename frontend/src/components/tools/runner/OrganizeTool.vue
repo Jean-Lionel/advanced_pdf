@@ -307,6 +307,6 @@ const sourceLabel = (docId: string | null) => {
     </template>
   </ToolLayout>
 
-  <DocumentPicker :open="picking === 'main'" @close="picking = null" @select="(docs) => (document = docs[0] ?? document)" />
-  <DocumentPicker :open="picking === 'import'" multiple :title="t('organize.import')" @close="picking = null" @select="importDocuments" />
+  <DocumentPicker :open="picking === 'main'" :drop="!document" @close="picking = null" @select="(docs) => (document = docs[0] ?? document)" />
+  <DocumentPicker :open="picking === 'import'" :drop="!!document" multiple :title="t('organize.import')" @close="picking = null" @select="importDocuments" />
 </template>

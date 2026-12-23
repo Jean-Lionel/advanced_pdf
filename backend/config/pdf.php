@@ -35,6 +35,11 @@ return [
     | Plans. Payment is out of scope for the MVP; limits are enforced from these values.
     */
     'plans' => [
+        'guest' => [
+            'storage_quota_bytes' => (int) env('PDF_QUOTA_GUEST_MB', 200) * $mb,
+            'max_file_size_bytes' => 50 * $mb,
+            'daily_task_limit' => (int) env('PDF_GUEST_DAILY_TASKS', 30),
+        ],
         'free' => [
             'storage_quota_bytes' => (int) env('PDF_QUOTA_FREE_MB', 1024) * $mb,
             'max_file_size_bytes' => 50 * $mb,
@@ -50,6 +55,16 @@ return [
             'max_file_size_bytes' => 500 * $mb,
             'daily_task_limit' => null,
         ],
+    ],
+
+    /*
+    | Visitors without an account: their files are deleted after this much inactivity.
+    | HTML conversion loads whatever the page refers to, so it stays reserved for accounts.
+    */
+    'guest' => [
+        'ttl_minutes' => (int) env('PDF_GUEST_TTL_MINUTES', 120),
+        'sessions_per_hour' => (int) env('PDF_GUEST_SESSIONS_PER_HOUR', 40),
+        'account_only_tools' => ['html-to-pdf'],
     ],
 
     'thumbnail_width' => 360,

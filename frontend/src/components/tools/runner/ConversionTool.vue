@@ -21,8 +21,8 @@ const languages = ref('fra+eng')
 watch(() => props.initialDocumentId, async (id) => {
   if (!id) return
   try {
-    const document = await documentsApi.get(id)
-    if (kinds.value.includes(document.kind)) select([document])
+    const loaded = await Promise.all(id.split(',').map((item) => documentsApi.get(item)))
+    select(loaded.filter((document) => kinds.value.includes(document.kind)))
   } catch { /* The normal document picker remains available. */ }
 }, { immediate: true })
 

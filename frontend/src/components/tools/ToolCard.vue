@@ -4,11 +4,13 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { Star } from 'lucide-vue-next'
 import { CATEGORY_META, TOOL_ICONS } from '@/data/tools'
+import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import type { Tool } from '@/types'
 
 const props = withDefaults(defineProps<{ tool: Tool; compact?: boolean }>(), {})
 const { t } = useI18n()
+const auth = useAuthStore()
 const library = useLibraryStore()
 
 const available = computed(() => props.tool.status === 'available')
@@ -45,6 +47,7 @@ const hint = computed(() =>
       <p v-if="!compact && hint" class="mt-1.5 text-xs text-ink-subtle">{{ hint }}</p>
     </div>
     <button
+      v-if="auth.isMember"
       type="button"
       class="relative z-10 -mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-md transition hover:bg-ink/5"
       :class="favorite ? 'text-amber-400' : 'text-ink-subtle/60 hover:text-ink-muted'"

@@ -5,6 +5,7 @@ import { ClipboardList, Download, Eye, PenLine, Signature, FolderInput, Link2, M
 import AppMenu from '@/components/ui/AppMenu.vue'
 import AppMenuItem from '@/components/ui/AppMenuItem.vue'
 import MenuDivider from '@/components/ui/MenuDivider.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useDocumentActions } from '@/stores/documentActions'
 import type { DocumentItem } from '@/types'
 
@@ -12,6 +13,7 @@ defineProps<{ document: DocumentItem; hideOpen?: boolean }>()
 const { t } = useI18n()
 const router = useRouter()
 const actions = useDocumentActions()
+const auth = useAuthStore()
 </script>
 
 <template>
@@ -43,11 +45,13 @@ const actions = useDocumentActions()
       <AppMenuItem :icon="Link2" @select="actions.copyLink(document)">{{ t('documents.actions.copyLink') }}</AppMenuItem>
       <MenuDivider />
       <AppMenuItem :icon="Pencil" @select="actions.openDialog('rename', document)">{{ t('documents.actions.rename') }}</AppMenuItem>
+      <template v-if="auth.isMember">
       <AppMenuItem :icon="FolderInput" @select="actions.openDialog('move', document)">{{ t('documents.actions.move') }}</AppMenuItem>
       <AppMenuItem :icon="Tag" @select="actions.openDialog('tags', document)">{{ t('documents.actions.tags') }}</AppMenuItem>
       <AppMenuItem :icon="document.is_favorite ? StarOff : Star" @select="actions.toggleFavorite(document)">
         {{ document.is_favorite ? t('documents.actions.unfavorite') : t('documents.actions.favorite') }}
       </AppMenuItem>
+      </template>
       <MenuDivider />
       <AppMenuItem :icon="Trash2" danger @select="actions.trash(document)">{{ t('documents.actions.trash') }}</AppMenuItem>
     </template>

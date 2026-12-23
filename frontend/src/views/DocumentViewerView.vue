@@ -12,6 +12,7 @@ import TagChip from '@/components/ui/TagChip.vue'
 import { documentsApi } from '@/api'
 import { useFormat } from '@/composables/useFormat'
 import { TOOL_ICONS } from '@/data/tools'
+import { useAuthStore } from '@/stores/auth'
 import { useDocumentActions } from '@/stores/documentActions'
 import { useLibraryStore } from '@/stores/library'
 import type { DocumentItem } from '@/types'
@@ -20,6 +21,7 @@ const props = defineProps<{ id: string }>()
 const { t } = useI18n()
 const router = useRouter()
 const actions = useDocumentActions()
+const auth = useAuthStore()
 const library = useLibraryStore()
 const { bytes, dateTime } = useFormat()
 
@@ -86,6 +88,7 @@ const backTo = computed(() => (document.value?.folder_id ? { path: '/documents',
         </template>
         <template v-else>
           <AppButton
+            v-if="auth.isMember"
             variant="ghost"
             size="sm"
             icon-only

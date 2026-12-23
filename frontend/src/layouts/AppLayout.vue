@@ -79,7 +79,7 @@ onMounted(() => {
   window.addEventListener('drop', onDrop)
   void library.loadFolders()
   void library.loadTags()
-  void library.loadTools()
+  void library.loadTools(true) // the visitor catalogue has no favourites
 })
 
 onBeforeUnmount(() => {

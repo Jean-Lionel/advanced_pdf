@@ -1,11 +1,14 @@
 export type Locale = 'fr' | 'en'
 
-export type PlanTier = 'free' | 'premium' | 'enterprise'
+export type PlanTier = 'guest' | 'free' | 'premium' | 'enterprise'
 
 export interface User {
   id: number
   name: string
-  email: string
+  /** Null for visitors without an account. */
+  email: string | null
+  is_guest: boolean
+  guest_expires_at: string | null
   role: 'user' | 'admin'
   locale: Locale
   email_verified_at: string | null
@@ -92,7 +95,16 @@ export interface Tool {
   phase: number
   engines: string[]
   status: ToolStatus
+  account_only: boolean
 }
+
+export interface PlanLimits {
+  storage_quota_bytes: number
+  max_file_size_bytes: number
+  daily_task_limit: number | null
+}
+
+export type SocialProvider = 'google' | 'github'
 
 export interface ActivityEntry {
   id: number

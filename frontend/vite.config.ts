@@ -12,8 +12,8 @@ const allowedHosts = (process.env.VITE_ALLOWED_HOSTS ?? '')
   .filter(Boolean)
 
 const proxy = {
-  '/api': { target: api, changeOrigin: false },
-  '/sanctum': { target: api, changeOrigin: false },
+  '/api': { target: api, changeOrigin: false, xfwd: true },
+  '/sanctum': { target: api, changeOrigin: false, xfwd: true },
 }
 
 // The SPA and the API are served from the same origin in development: Vite proxies

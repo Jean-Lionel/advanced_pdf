@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Clock, CircleAlert } from 'lucide-vue-next'
+import { ArrowLeft, Clock, CircleAlert, UserPlus } from 'lucide-vue-next'
 import EditorLauncher from '@/components/editor/EditorLauncher.vue'
 import CompressTool from '@/components/tools/runner/CompressTool.vue'
 import ConversionTool from '@/components/tools/runner/ConversionTool.vue'
@@ -22,6 +22,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import { processingApi } from '@/api'
 import { toApiError } from '@/api/http'
 import { CATEGORY_META, TOOL_ICONS } from '@/data/tools'
+import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import type { ProcessingTask } from '@/types'
 
@@ -33,12 +34,17 @@ const props = defineProps<{ slug: string }>()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const library = useLibraryStore()
 
 void library.loadTools()
 const tool = computed(() => library.tools.find((item) => item.slug === props.slug))
 const taskId = computed(() => (typeof route.query.task === 'string' ? route.query.task : null))
-const initialDocumentId = computed(() => (typeof route.query.document === 'string' ? route.query.document : undefined))
+/** ?document=id, or several ids separated by commas for the tools that combine files. */
+const initialDocumentId = computed(() => {
+  const value = typeof route.query.document === 'string' ? route.query.document : undefined
+  return ['merge-pdf', 'image-to-pdf'].includes(props.slug) ? value : value?.split(',')[0]
+})
 const starting = ref(false)
 const error = ref('')
 const formKey = ref(0)
@@ -105,6 +111,12 @@ function onRetried(task: ProcessingTask) {
       <div v-if="tool.status !== 'available'" class="card">
         <EmptyState :icon="tool.status === 'coming_soon' ? Clock : CircleAlert" :title="t(`toolStatus.${tool.status}`)" :text="tool.status === 'coming_soon' ? t('toolStatus.phaseHint', { phase: tool.phase }) : t('toolStatus.unavailableHint')">
           <AppButton to="/tools" variant="secondary">{{ t('nav.tools') }}</AppButton>
+        </EmptyState>
+      </div>
+
+      <div v-else-if="tool.account_only && !auth.isMember" class="card">
+        <EmptyState :icon="UserPlus" :title="t('guest.accountOnlyTitle')" :text="t('guest.accountOnlyText')">
+          <AppButton :to="{ path: '/register', query: { redirect: route.fullPath } }">{{ t('auth.signUp') }}</AppButton>
         </EmptyState>
       </div>
 

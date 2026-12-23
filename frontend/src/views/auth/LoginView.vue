@@ -5,10 +5,12 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { LockKeyhole } from 'lucide-vue-next'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppInput from '@/components/ui/AppInput.vue'
+import SocialButtons from '@/components/auth/SocialButtons.vue'
 import { toApiError } from '@/api/http'
+import { safeRedirect } from '@/lib/redirect'
 import { useAuthStore } from '@/stores/auth'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
@@ -16,6 +18,7 @@ const router = useRouter()
 const form = reactive({ email: '', password: '', remember: true })
 const errors = ref<Record<string, string[]>>({})
 const message = ref('')
+const socialError = typeof route.query.error === 'string' && te(`auth.errors.${route.query.error}`) ? t(`auth.errors.${route.query.error}`) : ''
 const loading = ref(false)
 
 async function submit() {
@@ -24,10 +27,7 @@ async function submit() {
   message.value = ''
   try {
     await auth.login(form.email, form.password, form.remember)
-    const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
-      ? route.query.redirect
-      : '/'
-    await router.push(redirect)
+    await router.push(safeRedirect(route.query.redirect))
   } catch (error) {
     const apiError = toApiError(error, t('common.genericError'))
     errors.value = apiError.errors
@@ -51,7 +51,11 @@ async function submit() {
       <h1 id="login-title" class="page-title text-[28px]">{{ t('auth.loginTitle') }}</h1>
       <p class="mt-2 text-sm leading-6 text-ink-muted">{{ t('auth.loginSubtitle') }}</p>
 
-      <form class="mt-7 space-y-5" novalidate @submit.prevent="submit">
+      <p v-if="socialError" class="mt-5 rounded-lg border border-danger/15 bg-danger-50 px-3.5 py-3 text-[13px] text-red-700" role="alert">{{ socialError }}</p>
+      <p v-if="auth.isGuest" class="mt-5 rounded-lg bg-primary-50 px-3.5 py-3 text-[13px] text-primary-700">{{ t('guest.keepFiles') }}</p>
+      <SocialButtons class="mt-6" />
+
+      <form class="mt-6 space-y-5" novalidate @submit.prevent="submit">
         <p v-if="message" class="rounded-lg border border-danger/15 bg-danger-50 px-3.5 py-3 text-[13px] text-red-700" role="alert">{{ message }}</p>
         <AppInput v-model="form.email" :label="t('auth.email')" type="email" autocomplete="email" required autofocus :error="errors.email" />
         <div>
@@ -70,7 +74,7 @@ async function submit() {
 
     <p class="text-center text-[13px] text-ink-muted">
       {{ t('auth.noAccount') }}
-      <RouterLink to="/register" class="font-semibold text-primary-600 transition hover:text-primary-700">{{ t('auth.signUp') }}</RouterLink>
+      <RouterLink :to="{ path: '/register', query: route.query.redirect ? { redirect: route.query.redirect } : {} }" class="font-semibold text-primary-600 transition hover:text-primary-700">{{ t('auth.signUp') }}</RouterLink>
     </p>
   </div>
 </template>

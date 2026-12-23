@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { foldersApi, tagsApi, toolsApi } from '@/api'
-import type { Folder, Tag, Tool, ToolCategory } from '@/types'
+import type { Folder, PlanLimits, Tag, Tool, ToolCategory } from '@/types'
 
 /**
  * Shared workspace data: folders, tags and the tool catalogue.
@@ -14,6 +14,8 @@ export const useLibraryStore = defineStore('library', () => {
   const categories = ref<ToolCategory[]>([])
   const favoriteTools = ref<string[]>([])
   const toolsLoaded = ref(false)
+  const guestLimits = ref<(PlanLimits & { ttl_minutes: number }) | null>(null)
+  const freeLimits = ref<PlanLimits | null>(null)
   const revision = ref(0)
 
   const folderById = computed(() => new Map(folders.value.map((f) => [f.id, f])))
@@ -47,6 +49,8 @@ export const useLibraryStore = defineStore('library', () => {
     tools.value = data.tools
     categories.value = data.categories
     favoriteTools.value = data.favorites
+    guestLimits.value = data.guest
+    freeLimits.value = data.free
     toolsLoaded.value = true
   }
 
@@ -72,7 +76,7 @@ export const useLibraryStore = defineStore('library', () => {
   }
 
   return {
-    folders, tags, tools, categories, favoriteTools, toolsLoaded, revision,
+    folders, tags, tools, categories, favoriteTools, toolsLoaded, guestLimits, freeLimits, revision,
     folderById, childrenOf, pathOf,
     loadFolders, loadTags, loadTools, toggleFavoriteTool, documentsChanged, reset,
   }

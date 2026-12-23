@@ -43,8 +43,13 @@ class ToolRegistry
         return ToolStatus::Available;
     }
 
+    public function accountOnly(string $slug): bool
+    {
+        return in_array($slug, config('pdf.guest.account_only_tools'), true);
+    }
+
     /**
-     * @return list<array{slug: string, category: string, phase: int, engines: list<string>, status: string}>
+     * @return list<array{slug: string, category: string, phase: int, engines: list<string>, status: string, account_only: bool}>
      */
     public function all(): array
     {
@@ -56,6 +61,7 @@ class ToolRegistry
                 'phase' => $tool['phase'],
                 'engines' => $tool['engines'],
                 'status' => $this->status($slug)->value,
+                'account_only' => $this->accountOnly($slug),
             ];
         }
 

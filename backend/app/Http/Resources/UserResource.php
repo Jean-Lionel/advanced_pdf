@@ -15,8 +15,10 @@ class UserResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'name' => $this->name,
-            'email' => $this->email,
+            'name' => $this->isGuest() ? '' : $this->name,
+            'email' => $this->isGuest() ? null : $this->email,
+            'is_guest' => $this->isGuest(),
+            'guest_expires_at' => $this->guest_expires_at?->toIso8601String(),
             'role' => $this->role->value,
             'locale' => $this->locale,
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),

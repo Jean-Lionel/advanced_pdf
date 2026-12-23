@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureRegistered;
+use App\Http\Middleware\KeepGuestAlive;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,7 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // First-party SPA authentication with session cookies + CSRF protection.
         $middleware->statefulApi();
-        $middleware->api(append: [SetLocale::class]);
+        $middleware->api(append: [SetLocale::class, KeepGuestAlive::class]);
+        $middleware->alias(['registered' => EnsureRegistered::class]);
+        // Only the visitor's IP is taken from the proxies listed in config/trustedproxy.php.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR);
 
         // API clients get JSON 401s instead of a redirect to a login page.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : config('app.frontend_url').'/login');
